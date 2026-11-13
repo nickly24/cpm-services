@@ -27,6 +27,9 @@ func examiner(a Actor, ms []Member) bool { return a.Role == "examinator" && memb
 // Used by the HTTP layer before reading receipts and again under the exam
 // lock, so a replay never bypasses current role or commission membership.
 func authorizeCommand(e *Exam, a Actor, op string, p Params) error {
+	if op == "ov" {
+		return authorizeOV(e, a, p)
+	}
 	if !oneOf(op, "ensure", "ready", "start", "vote", "next-question", "replace-question") {
 		if !a.Can(true) {
 			return Denied
@@ -256,6 +259,12 @@ func command(e *Exam, a Actor, op string, p Params, input json.RawMessage) (any,
 	}
 	if p.Now.IsZero() {
 		return nil, Bad("server_time_required")
+	}
+	if op == "ov" {
+		if e.Kind != "classic" {
+			return nil, Bad("classic_exam_required")
+		}
+		return ovCommand(e, d, a, p, input)
 	}
 	lifecycle := op == "ensure" || op == "ready" || op == "start" || op == "vote" || op == "next-question" || op == "replace-question"
 	if !lifecycle && !a.Can(true) {
@@ -1061,10 +1070,7 @@ func configurationErrors(e *Exam, d *Division, reserve int) []readinessError {
 	for _, code := range validateThresholds(maxScore(e.Parts), c.Thresholds) {
 		add(code, 0, 0, 0)
 	}
-	bankSizes := map[int64]int{}
-	for _, q := range e.Questions {
-		bankSizes[q.PartID]++
-	}
+	bankSizes := examBankCounts(e)
 	for _, part := range e.Parts {
 		if part.Weight < 1 || part.Weight > 1000 || part.Quota < 1 || part.Quota > 100 {
 			add("part_settings_required", part.ID, 0, 0)
@@ -1085,9 +1091,9 @@ func configurationErrors(e *Exam, d *Division, reserve int) []readinessError {
 			add("tie_breaker_part_required", 0, 0, 0)
 		}
 		size := 0
-		for _, q := range e.Questions {
-			if c.TieBreakerSourceMode == "any_part" || q.PartID == c.TieBreakerPartID {
-				size++
+		for part, n := range bankSizes {
+			if c.TieBreakerSourceMode == "any_part" || part == c.TieBreakerPartID {
+				size += n
 			}
 		}
 		if c.TieBreakerSourceMode != "" && size < reserve+2 {

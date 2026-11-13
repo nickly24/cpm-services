@@ -140,3 +140,9 @@ Full ESLint имеет прежний незелёный baseline; target lint/T
 Common Uploads UI прошёл `bff-uploads-delta-independent-remaining-report.json`: 21 проверки после Directions/U07 fixes на UI 535. Retained run `6078af3e`, editor 536, div 10249/10250; первые 7 прежних сценариев не повторяли. Реальные protected JSON/OnlineTestPad downloads дошли до native preview без JS execution; external XLSX сохранил 8 columns, account IDs, 0/null и CAS; unsafe ID остался readonly; собственный outside exam сохранил 0 points/grade. Template targets/MIME, actor/viewer privacy и 390px приняты. По явному расширению бюджета создано 6 previews вместо исходных 5: ошибочная XLSX-строка с ID в колонке логина имела известный подтверждённый исход и сохранена; исправленный 8-cell preview — отдельный явно разрешённый intent/key/hash. Это не unknown replacement и не apply. Student catalog содержит только own PDF/zap links с false import capabilities; journals 403, foreign actor session и административный UI route 404.
 
 Attendance: optional distinct `BFF_ATTENDANCE_CONTEXT_KEY` shared only with Attendance enables reuse of the current request's live Auth result, including target-division grants/group. No cross-request permission cache; method/URI/body/audience-bound HMAC, 30-second validity. See Attendance `docs/journal-performance.md`.
+
+Exams: an optional distinct `BFF_EXAMS_CONTEXT_KEY` reuses this request's Auth
+result through an audience-bound v2 signature, including command headers and
+raw multipart bytes. It also covers the separate template download path.
+Malformed signatures fail closed; direct bearer and background operation grants
+retain their separate checks. See [gateway context](gateway-context.md).

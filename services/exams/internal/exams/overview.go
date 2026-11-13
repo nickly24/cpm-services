@@ -34,6 +34,9 @@ func (s *Server) overview(w http.ResponseWriter, r *http.Request) {
 		failure(w, Bad("division_context_required"))
 		return
 	}
+	if s.overviewV2(w, r, a, p, id) {
+		return
+	}
 	path := fmt.Sprintf("$.divisions.\"%d\"", p.DivisionID)
 	division := `JSON_OBJECT('division_id',?,'revision',JSON_EXTRACT(document,'` + path + `.revision'),'date',JSON_EXTRACT(document,'` + path + `.date'),'config',JSON_EXTRACT(document,'` + path + `.config'),'training_enabled',JSON_EXTRACT(document,'` + path + `.training_enabled'))`
 	query := `SELECT JSON_SET(` + catalogProjection() + `,'$.parts',JSON_EXTRACT(document,'$.parts'),'$.questions',(SELECT JSON_ARRAYAGG(JSON_OBJECT('part_id',q.part_id)) FROM JSON_TABLE(document,'$.questions[*]' COLUMNS(part_id BIGINT PATH '$.part_id')) q),'$.divisions',IF(JSON_CONTAINS_PATH(document,'one',?),JSON_OBJECT(?,` + division + `),JSON_OBJECT())),JSON_KEYS(JSON_EXTRACT(document,'$.divisions')),COALESCE(JSON_LENGTH(JSON_EXTRACT(document,'` + path + `.commissions')),0),COALESCE(JSON_LENGTH(JSON_EXTRACT(document,'` + path + `.assignments')),0),(SELECT JSON_OBJECT('pending',COALESCE(SUM(t.status='pending_ready'),0),'in_progress',COALESCE(SUM(t.status='in_progress'),0),'completed',COALESCE(SUM(t.status='completed'),0),'results',COUNT(DISTINCT CASE WHEN t.status='completed' THEN t.student_id END)) FROM JSON_TABLE(JSON_EXTRACT(document,'` + path + `.attempts'),'$[*]' COLUMNS(status VARCHAR(32) PATH '$.status',student_id BIGINT PATH '$.student.account_id')) t),(SELECT JSON_OBJECT('count',COUNT(*),'average',COALESCE(AVG(t.grade),0)) FROM JSON_TABLE(JSON_EXTRACT(document,'` + path + `.outside_results'),'$[*]' COLUMNS(grade INT PATH '$.grade')) t) FROM exams_catalog_v1 WHERE organization_id=? AND id=?`

@@ -24,7 +24,7 @@ type Config struct {
 	AllowedOrigins                                                                  []string
 	Secure                                                                          bool
 	RedisAddress, RedisPassword                                                     string
-	GatewayKey, HomeworkGatewayKey, AttendanceGatewayKey                            string
+	GatewayKey, HomeworkGatewayKey, AttendanceGatewayKey, ExamsGatewayKey           string
 }
 type Identity struct {
 	User          json.RawMessage `json:"user"`
@@ -241,6 +241,14 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	tail, examRequest := examTail(path)
 	publicExam := examRequest && examsRoute(r.Method, tail) != ""
 	importUpload := publicExam && r.Method == "POST" && examsUpload.MatchString(tail)
+	if publicExam {
+		for _, name := range []string{"Idempotency-Key", "X-Exam-Confirmation", "Content-Type", "If-None-Match"} {
+			if _, err := gatewayHeader(r, name); err != nil {
+				failure(w, 400, "ambiguous_request_header")
+				return
+			}
+		}
+	}
 	uploadTail, uploadRequest := strings.CutPrefix(path, "uploads/")
 	publicUpload := uploadRequest && uploadsRoute(r.Method, uploadTail) != ""
 	mediaType, mediaParams, mediaErr := mime.ParseMediaType(r.Header.Get("Content-Type"))

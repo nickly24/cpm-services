@@ -226,10 +226,7 @@ func pagedQuery(e *Exam, d *Division, a Actor, op string, p Params) (any, bool, 
 		}
 		return map[string]any{"exam": detail, "counts": counts, "average_grade": avg}, true, nil
 	case "parts":
-		sizes := map[int64]int{}
-		for _, q := range e.Questions {
-			sizes[q.PartID]++
-		}
+		sizes := examBankCounts(e)
 		rows := []Part{}
 		for _, part := range e.Parts {
 			if (p.PartID == 0 || part.ID == p.PartID) && queryMatches(p, part.Code, part.ID) {

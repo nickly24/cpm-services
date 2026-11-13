@@ -94,6 +94,17 @@ func LoadConfig() (Config, string, error) {
 	if c.GatewayKey != "" && len(c.GatewayKey) < 32 {
 		return c, "", errors.New("invalid gateway credential")
 	}
+	c.ExamsGatewayKey = os.Getenv("BFF_EXAMS_CONTEXT_KEY")
+	if c.ExamsGatewayKey != "" {
+		if len(c.ExamsGatewayKey) < 32 {
+			return c, "", errors.New("invalid Exams gateway credential")
+		}
+		for _, other := range []string{c.GatewayKey, c.HomeworkGatewayKey, c.AttendanceGatewayKey, os.Getenv("AUTH_INTERNAL_KEY"), os.Getenv("EXAMS_SERVICE_KEY"), os.Getenv("AUTH_OPERATIONS_EXAMS_KEY"), os.Getenv("EXAMS_OPERATIONS_DELIVERY_KEY")} {
+			if c.ExamsGatewayKey == other {
+				return c, "", errors.New("Exams gateway credential must be distinct")
+			}
+		}
+	}
 	if production && (c.RedisPassword == "" || len(c.GatewayKey) < 32) {
 		return c, "", errors.New("production Redis and gateway credentials required")
 	}

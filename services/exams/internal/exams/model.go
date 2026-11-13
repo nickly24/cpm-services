@@ -91,6 +91,7 @@ type Question struct {
 	Revision int64  `json:"revision"`
 }
 type Exam struct {
+	BankCounts      map[int64]int       `json:"-"`
 	Name            string              `json:"name"`
 	ID              int64               `json:"id"`
 	OrganizationID  int64               `json:"organization_id"`
@@ -150,37 +151,41 @@ type OutsideResult struct {
 	Revision   int64       `json:"revision"`
 }
 type Attempt struct {
-	DefinitionKey     string              `json:"definition_key,omitempty"`
-	ID                int64               `json:"id"`
-	AssignmentID      int64               `json:"assignment_id"`
-	Student           Member              `json:"student"`
-	Members           []Member            `json:"members"`
-	Ready             map[int64]bool      `json:"ready"`
-	ReadyAt           map[int64]time.Time `json:"ready_at"`
-	AttemptNo         int                 `json:"attempt_no"`
-	HistoryGeneration int64               `json:"history_generation"`
-	Status            string              `json:"status"`
-	Phase             string              `json:"phase"`
-	StateVersion      int64               `json:"state_version"`
-	ResultVersion     int64               `json:"result_version"`
-	Config            Config              `json:"config_snapshot"`
-	Parts             []Part              `json:"parts_snapshot"`
-	Questions         []Question          `json:"questions_snapshot"`
-	ContentRevision   int64               `json:"content_revision"`
-	ReplacementLimit  int                 `json:"replacement_limit"`
-	ReplacementUsed   int                 `json:"replacement_used"`
-	Presented         []Presented         `json:"presented"`
-	Usage             map[int64]Usage     `json:"usage"`
-	Progress          map[int64]int       `json:"progress"`
-	Cycles            map[int64]int       `json:"cycles"`
-	StartedAt         *time.Time          `json:"started_at"`
-	CompletedAt       *time.Time          `json:"completed_at"`
-	RawHalf           int                 `json:"raw_half"`
-	RoundedTotal      int                 `json:"rounded_total"`
-	MaxScore          int                 `json:"max_score"`
-	CalculatedGrade   int                 `json:"calculated_grade"`
-	Resolution        string              `json:"resolution_type"`
-	Appeals           []Appeal            `json:"appeals"`
+	ProjectedQuestionCount *int                `json:"-"`
+	OVStatus               *string             `json:"ov_status"`
+	OVComment              *string             `json:"ov_comment"`
+	OVRevision             int64               `json:"ov_revision"`
+	DefinitionKey          string              `json:"definition_key,omitempty"`
+	ID                     int64               `json:"id"`
+	AssignmentID           int64               `json:"assignment_id"`
+	Student                Member              `json:"student"`
+	Members                []Member            `json:"members"`
+	Ready                  map[int64]bool      `json:"ready"`
+	ReadyAt                map[int64]time.Time `json:"ready_at"`
+	AttemptNo              int                 `json:"attempt_no"`
+	HistoryGeneration      int64               `json:"history_generation"`
+	Status                 string              `json:"status"`
+	Phase                  string              `json:"phase"`
+	StateVersion           int64               `json:"state_version"`
+	ResultVersion          int64               `json:"result_version"`
+	Config                 Config              `json:"config_snapshot"`
+	Parts                  []Part              `json:"parts_snapshot"`
+	Questions              []Question          `json:"questions_snapshot"`
+	ContentRevision        int64               `json:"content_revision"`
+	ReplacementLimit       int                 `json:"replacement_limit"`
+	ReplacementUsed        int                 `json:"replacement_used"`
+	Presented              []Presented         `json:"presented"`
+	Usage                  map[int64]Usage     `json:"usage"`
+	Progress               map[int64]int       `json:"progress"`
+	Cycles                 map[int64]int       `json:"cycles"`
+	StartedAt              *time.Time          `json:"started_at"`
+	CompletedAt            *time.Time          `json:"completed_at"`
+	RawHalf                int                 `json:"raw_half"`
+	RoundedTotal           int                 `json:"rounded_total"`
+	MaxScore               int                 `json:"max_score"`
+	CalculatedGrade        int                 `json:"calculated_grade"`
+	Resolution             string              `json:"resolution_type"`
+	Appeals                []Appeal            `json:"appeals"`
 }
 type Usage struct {
 	Presented bool `json:"ever_presented"`

@@ -48,6 +48,10 @@ func (s *Server) templateResponse(w http.ResponseWriter, r *http.Request, base, 
 	}
 	req.Header.Set("Authorization", "Bearer "+token)
 	req.Header.Set("X-Request-ID", rid)
+	if err := s.attachGatewayContext(req, nil); err != nil {
+		failure(w, 502, "invalid_gateway_context")
+		return
+	}
 	res, e := s.client.Do(req)
 	if e != nil {
 		failure(w, 503, "upstream_unavailable")

@@ -17,10 +17,12 @@ import (
 )
 
 type Server struct {
-	DB           *sql.DB
-	Deps         IdentityProvider
-	InternalKey  string
-	OperationKey string
+	NewExamStorageV2 bool
+	v2Allocator      v2Allocator
+	DB               *sql.DB
+	Deps             IdentityProvider
+	InternalKey      string
+	OperationKey     string
 }
 type mutation func(*sql.Tx, *Exam) (any, error)
 
@@ -33,6 +35,9 @@ func failure(w http.ResponseWriter, err error) {
 	var e *APIError
 	if !errors.As(err, &e) {
 		e = &APIError{503, "storage_unavailable"}
+	}
+	if e.Code == "exam_migrating" {
+		w.Header().Set("Retry-After", "2")
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(e.Status)
@@ -82,7 +87,8 @@ func (s *Server) Handler() http.Handler {
 		{"GET /v1/exams/{exam}/assignments", "assignments"}, {"POST /v1/exams/{exam}/assignments", "assignment-create"}, {"PUT /v1/exams/{exam}/assignments/{assignment}", "assignment-update"}, {"DELETE /v1/exams/{exam}/assignments/{assignment}", "assignment-delete"},
 		{"GET /v1/exams/{exam}/privileges", "privileges"}, {"PUT /v1/exams/{exam}/privileges/{student}", "privilege-put"}, {"DELETE /v1/exams/{exam}/privileges/{student}", "privilege-delete"},
 		{"GET /v1/exams/{exam}/readiness", "readiness"}, {"GET /v1/exams/{exam}/attempts", "attempts"}, {"POST /v1/exams/{exam}/assignments/{assignment}/attempts/ensure", "ensure"},
-		{"GET /v1/exams/{exam}/attempts/{attempt}", "attempt"}, {"GET /v1/exams/{exam}/attempts/{attempt}/protocol", "protocol"}, {"GET /v1/exams/{exam}/attempts/{attempt}/questions/{presented}/rounds", "rounds"},
+		{"POST /v1/exams/{exam}/attempts/{attempt}/ov", "ov"},
+		{"GET /v1/exams/{exam}/attempts/{attempt}", "attempt"}, {"GET /v1/exams/{exam}/attempts/{attempt}/workspace", "workspace"}, {"GET /v1/exams/{exam}/attempts/{attempt}/state", "state"}, {"GET /v1/exams/{exam}/attempts/{attempt}/appeals", "appeals"}, {"GET /v1/exams/{exam}/attempts/{attempt}/protocol", "protocol"}, {"GET /v1/exams/{exam}/attempts/{attempt}/questions/{presented}/rounds", "rounds"},
 		{"POST /v1/exams/{exam}/attempts/{attempt}/ready", "ready"}, {"POST /v1/exams/{exam}/attempts/{attempt}/start", "start"}, {"POST /v1/exams/{exam}/attempts/{attempt}/vote", "vote"}, {"POST /v1/exams/{exam}/attempts/{attempt}/next-question", "next-question"}, {"POST /v1/exams/{exam}/attempts/{attempt}/replace-question", "replace-question"},
 		{"POST /v1/exams/{exam}/attempts/{attempt}/appeals", "appeal"}, {"POST /v1/exams/{exam}/retakes/{student}", "retake"},
 		{"GET /v1/exams/{exam}/results", "results"}, {"GET /v1/exams/{exam}/results/{student}", "result"}, {"POST /v1/exams/{exam}/outside-results", "outside-create"}, {"PUT /v1/exams/{exam}/outside-results/{result}", "outside-update"}, {"DELETE /v1/exams/{exam}/outside-results/{result}", "outside-delete"},
@@ -259,6 +265,18 @@ func (s *Server) operation(w http.ResponseWriter, r *http.Request, op string) {
 			return
 		}
 	}
+	if s.protocolPageV2(w, r, op, a, p, id) {
+		return
+	}
+	if s.adminPageV2(w, r, op, a, p, id) {
+		return
+	}
+	if s.pageV2(w, r, op, a, p, id) {
+		return
+	}
+	if s.operationV2(w, r, op, a, p, id, raw) {
+		return
+	}
 	scopeOp := op
 	if mut && op == "metadata" {
 		var fields map[string]json.RawMessage
@@ -281,7 +299,7 @@ func (s *Server) operation(w http.ResponseWriter, r *http.Request, op string) {
 		failure(w, err)
 		return
 	}
-	examinerCommand := op == "ensure" || op == "ready" || op == "start" || op == "vote" || op == "next-question" || op == "replace-question"
+	examinerCommand := (op == "ov" && a.Role == "examinator") || op == "ensure" || op == "ready" || op == "start" || op == "vote" || op == "next-question" || op == "replace-question"
 	if examinerCommand && a.Role != "examinator" {
 		failure(w, Denied)
 		return
@@ -450,7 +468,25 @@ func (s *Server) operation(w http.ResponseWriter, r *http.Request, op string) {
 	respond(w, code, result)
 }
 func confirmation(e *Exam, student int64) string {
-	b, _ := json.Marshal(struct{ ID, Revision, Student int64 }{e.ID, e.Revision, student})
+	type attemptVersion struct{ Division, ID, State, OV int64 }
+	versions := []attemptVersion{}
+	for did, d := range e.Divisions {
+		for _, a := range d.Attempts {
+			if student == 0 || a.Student.AccountID == student {
+				versions = append(versions, attemptVersion{did, a.ID, a.StateVersion, a.OVRevision})
+			}
+		}
+	}
+	sort.Slice(versions, func(i, j int) bool {
+		if versions[i].Division != versions[j].Division {
+			return versions[i].Division < versions[j].Division
+		}
+		return versions[i].ID < versions[j].ID
+	})
+	b, _ := json.Marshal(struct {
+		ID, Revision, Student int64
+		Attempts              []attemptVersion
+	}{e.ID, e.Revision, student, versions})
 	h := sha256.Sum256(b)
 	return hex.EncodeToString(h[:])
 }
@@ -500,6 +536,11 @@ func (s *Server) mutate(r *http.Request, a Actor, raw []byte, id int64, fn mutat
 		return nil, 0, err
 	}
 	defer tx.Rollback()
+	if id > 0 {
+		if _, err = v2Gate(r.Context(), tx, a.OrganizationID, id, true); err != nil {
+			return nil, 0, err
+		}
+	}
 	division := int64(0)
 	if a.DivisionID != nil {
 		division = *a.DivisionID
@@ -618,6 +659,14 @@ func (s *Server) newExam(w http.ResponseWriter, r *http.Request) {
 		e.Divisions[*a.DivisionID].Date = in.Date
 		if er := create(r.Context(), tx, e); er != nil {
 			return nil, er
+		}
+		if s.NewExamStorageV2 {
+			if er := StoreV2Snapshot(r.Context(), tx, e); er != nil {
+				return nil, er
+			}
+			if er := SetV2Route(r.Context(), tx, e.OrganizationID, e.ID, "V2"); er != nil {
+				return nil, er
+			}
 		}
 		if er := sourceChange(r.Context(), tx, e, []int64{*a.DivisionID}, "created"); er != nil {
 			return nil, er
@@ -976,11 +1025,28 @@ func (s *Server) catalogMutation(r *http.Request, tx *sql.Tx, e *Exam, a Actor, 
 		if err := create(r.Context(), tx, &cp); err != nil {
 			return nil, err
 		}
+		if mode, er := V2StorageMode(r.Context(), tx, e.OrganizationID, e.ID); er != nil {
+			return nil, er
+		} else if mode == "V2" || s.NewExamStorageV2 {
+			if er = StoreV2Snapshot(r.Context(), tx, &cp); er != nil {
+				return nil, er
+			}
+			if er = SetV2Route(r.Context(), tx, cp.OrganizationID, cp.ID, "V2"); er != nil {
+				return nil, er
+			}
+		}
 		if err := sourceChange(r.Context(), tx, &cp, []int64{in.DivisionID}, "copied"); err != nil {
 			return nil, err
 		}
 		return summary(&cp, in.DivisionID), nil
 	case "delete":
+		if mode, er := V2StorageMode(r.Context(), tx, e.OrganizationID, e.ID); er != nil {
+			return nil, er
+		} else if mode == "V2" {
+			if er = DeleteV2Snapshot(r.Context(), tx, e.OrganizationID, e.ID); er != nil {
+				return nil, er
+			}
+		}
 		if _, err := tx.ExecContext(r.Context(), "DELETE FROM exams_catalog_v1 WHERE organization_id=? AND id=?", e.OrganizationID, e.ID); err != nil {
 			return nil, err
 		}

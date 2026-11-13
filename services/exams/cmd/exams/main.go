@@ -42,7 +42,7 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 	go exams.RunMaintenance(ctx, db, cfg.RabbitURL)
-	s := &exams.Server{DB: db, Deps: exams.NewDependencies(cfg), InternalKey: cfg.Key, OperationKey: cfg.OperationsDeliveryKey}
+	s := &exams.Server{DB: db, Deps: exams.NewDependencies(cfg), InternalKey: cfg.Key, OperationKey: cfg.OperationsDeliveryKey, NewExamStorageV2: cfg.NewExamStorageV2}
 	server := &http.Server{Addr: cfg.Listen, Handler: s.Handler(), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 30 * time.Second, WriteTimeout: 40 * time.Second, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 16384}
 	go func() {
 		<-ctx.Done()

@@ -71,3 +71,63 @@ introspection remains available. A key mismatch fails closed. Existing Dev
 key must be supplied separately through private environment/configuration.
 Production release, credential provisioning and restart have not been performed
 by this local change.
+
+## Exams gateway v2 — local implementation, 2026-11-13
+
+`BFF_EXAMS_CONTEXT_KEY` is optional for a staged rollout and must be shared only
+between BFF and Exams. Its value must contain at least 32 bytes and differ from
+Tests/Homework/Attendance context keys, `AUTH_INTERNAL_KEY`, any Exams service
+key, `AUTH_OPERATIONS_EXAMS_KEY` and `EXAMS_OPERATIONS_DELIVERY_KEY`. Do not put
+real credentials in repository files. An empty key keeps the direct bearer path;
+Exams rejects any gateway header when its receiver key is not configured.
+
+Exams receives `version: 2`, `issuer: cpm-bff`, `audience: exams`. The existing
+30-second HMAC envelope is extended with `idempotency_key`,
+`exam_confirmation`, `content_type`, and `if_none_match`. Each field is either
+an exact header value or JSON null when absent. Missing and empty headers are
+different. Method, downstream RequestURI including query, and SHA-256 of the
+actual request bytes remain bound. Existing v1 envelopes for other services
+are unchanged.
+
+BFF signs JSON commands, raw multipart uploads and the separate authenticated
+Excel-template download path. It constructs downstream headers itself, never
+trusting browser gateway/service-key/Authorization headers. Duplicate headers
+which affect an Exams command are rejected before forwarding.
+
+Exams checks exact envelope/user field names, duplicate keys at every depth,
+one header value, independent audience/key, validity window, body hash and
+bound headers. It accepts Auth's full UserDTO, but authorizes commissions using
+`account_id`, never the profile `id`. The raw body is restored after hashing;
+its limit is the existing Exams 18 MiB request limit, allowing bounded XLSX
+multipart bodies larger than Homework's JSON-only limit.
+
+A valid context reaches no Auth introspection. A malformed, incomplete, expired
+or unconfigured context receives `401 invalid_gateway_context`, even if a
+valid bearer token is also supplied. Without gateway headers, the legacy
+bearer introspection remains. Combining gateway headers with any
+`X-CPM-Operation-*` header is rejected before operation authorization.
+Background Uploads grants retain their separate live authorization/proof flow;
+no grant check or subject permission was removed.
+
+Staged activation: deploy receiver support and configure its private key first;
+then configure the matching key on BFF. For rollback disable BFF signing first.
+This change does not alter frontend HTTPS transport, BFF context fencing,
+refresh, CSRF checks, or owner-side organization/division/commission checks.
+
+The new `GET /bff/exams/{exam}/attempts/{attempt}/workspace` and `/state`, and
+`POST /bff/exams/{exam}/attempts/{attempt}/ov` are fixed allowlist entries.
+State polling currently returns compact JSON with HTTP 200. Conditional 304
+transport is not enabled merely because the envelope can bind If-None-Match.
+
+Local configuration example (values intentionally empty):
+
+```dotenv
+# Same private value on BFF and Exams; empty means disabled during rollout.
+BFF_EXAMS_CONTEXT_KEY=
+# Exams only: empty/legacy for existing behavior, v2 for newly created exams.
+EXAMS_NEW_STORAGE=legacy
+```
+
+`EXAMS_NEW_STORAGE` selects storage only for new exams; it does not migrate or
+activate existing rows. Invalid mode values fail startup. Migration has its own
+verified activation step.

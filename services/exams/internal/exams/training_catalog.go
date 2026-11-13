@@ -1,6 +1,7 @@
 package exams
 
 import (
+	"database/sql"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -45,7 +46,22 @@ func (s *Server) trainingCatalog(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	path := fmt.Sprintf("$.divisions.\"%d\"", *a.DivisionID)
-	rows, err := s.DB.QueryContext(r.Context(), `SELECT id,JSON_UNQUOTE(JSON_EXTRACT(document,'$.name')),JSON_LENGTH(JSON_EXTRACT(document,'$.parts')),JSON_EXTRACT(document,CONCAT(?,'.config.start_at')),JSON_EXTRACT(document,CONCAT(?,'.config.end_at')) FROM exams_catalog_v1 WHERE organization_id=? AND JSON_EXTRACT(document,'$.direction_id')=? AND JSON_UNQUOTE(JSON_EXTRACT(document,'$.exam_type'))='classic' AND JSON_EXTRACT(document,CONCAT(?,'.training_enabled'))=true AND EXISTS (SELECT 1 FROM JSON_TABLE(document,'$.questions[*]' COLUMNS(part_id BIGINT PATH '$.part_id',question_text TEXT PATH '$.question_text',answer_text TEXT PATH '$.answer_text')) q WHERE TRIM(q.question_text)<>'' AND TRIM(q.answer_text)<>'' AND JSON_CONTAINS(JSON_EXTRACT(document,'$.parts[*].id'),CAST(q.part_id AS JSON))) ORDER BY id LIMIT 1001`, path, path, a.OrganizationID, direction, path)
+	tx, err := s.DB.BeginTx(r.Context(), &sql.TxOptions{ReadOnly: true, Isolation: sql.LevelRepeatableRead})
+	if err != nil {
+		failure(w, err)
+		return
+	}
+	defer tx.Rollback()
+	available, err := v2SchemaAvailable(r.Context(), tx, a.OrganizationID)
+	if err != nil {
+		failure(w, err)
+		return
+	}
+	legacyFilter := ""
+	if available {
+		legacyFilter = " AND NOT EXISTS (SELECT 1 FROM exam_storage_routes_v2 r WHERE r.organization_id=exams_catalog_v1.organization_id AND r.exam_id=exams_catalog_v1.id AND r.active_storage='V2')"
+	}
+	rows, err := tx.QueryContext(r.Context(), `SELECT id,JSON_UNQUOTE(JSON_EXTRACT(document,'$.name')),JSON_LENGTH(JSON_EXTRACT(document,'$.parts')),JSON_EXTRACT(document,CONCAT(?,'.config.start_at')),JSON_EXTRACT(document,CONCAT(?,'.config.end_at')) FROM exams_catalog_v1 WHERE organization_id=? AND JSON_EXTRACT(document,'$.direction_id')=? AND JSON_UNQUOTE(JSON_EXTRACT(document,'$.exam_type'))='classic' AND JSON_EXTRACT(document,CONCAT(?,'.training_enabled'))=true AND EXISTS (SELECT 1 FROM JSON_TABLE(document,'$.questions[*]' COLUMNS(part_id BIGINT PATH '$.part_id',question_text TEXT PATH '$.question_text',answer_text TEXT PATH '$.answer_text')) q WHERE TRIM(q.question_text)<>'' AND TRIM(q.answer_text)<>'' AND JSON_CONTAINS(JSON_EXTRACT(document,'$.parts[*].id'),CAST(q.part_id AS JSON)))`+legacyFilter+` ORDER BY id LIMIT 1001`, path, path, a.OrganizationID, direction, path)
 	if err != nil {
 		failure(w, err)
 		return
@@ -79,6 +95,15 @@ func (s *Server) trainingCatalog(w http.ResponseWriter, r *http.Request) {
 	if err = rows.Err(); err != nil {
 		failure(w, err)
 		return
+	}
+	rows.Close()
+	if available {
+		extra, er := v2TrainingCatalog(r.Context(), tx, a.OrganizationID, *a.DivisionID, direction)
+		if er != nil {
+			failure(w, er)
+			return
+		}
+		out = append(out, extra...)
 	}
 	if len(out) > 1000 {
 		failure(w, Bad("catalog_limit_exceeded"))

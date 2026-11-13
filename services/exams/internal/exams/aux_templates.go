@@ -98,7 +98,7 @@ func (s *Server) importTemplateRoute(w http.ResponseWriter, r *http.Request) {
 		failure(w, Missing)
 		return
 	}
-	exam, err := load(r.Context(), s.DB, actor.OrganizationID, id, false)
+	exam, err := loadExamMetadata(r.Context(), s.DB, actor.OrganizationID, id)
 	if err != nil {
 		failure(w, err)
 		return

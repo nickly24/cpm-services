@@ -169,6 +169,9 @@ func validateOperationAuthorization(in OperationRequest, out OperationAuthorizat
 }
 
 func (s *Server) authorizeOperationRequest(r *http.Request) (*http.Request, error) {
+	if err := gatewayOperationConflict(r); err != nil {
+		return r, err
+	}
 	if !operationCarrierPresent(r) {
 		return r, nil
 	}

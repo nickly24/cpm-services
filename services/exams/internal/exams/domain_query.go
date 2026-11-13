@@ -83,7 +83,7 @@ func Query(e *Exam, a Actor, op string, p Params) (any, error) {
 			return nil, Denied
 		}
 		return readiness(e, d, as, p, true), nil
-	case "attempt":
+	case "attempt", "workspace", "state":
 		i := attemptIndex(d, p.AttemptID)
 		if i < 0 {
 			return nil, Missing
@@ -95,7 +95,30 @@ func Query(e *Exam, a Actor, op string, p Params) (any, error) {
 		if a.Role == "student" {
 			return resultDTO(e, d, at, a), nil
 		}
-		return attemptDTO(e, d, at, a, p), nil
+		if op == "state" {
+			return attemptStateDTO(e, d, at, a, p), nil
+		}
+		row := attemptDTO(e, d, at, a, p)
+		if op == "workspace" {
+			if result, ok := row["result"].(map[string]any); ok {
+				delete(result, "appeals")
+			}
+		}
+		return row, nil
+
+	case "appeals":
+		if !admin {
+			return nil, Denied
+		}
+		i := attemptIndex(d, p.AttemptID)
+		if i < 0 {
+			return nil, Missing
+		}
+		items := make([]any, 0, len(d.Attempts[i].Appeals))
+		for _, ap := range d.Attempts[i].Appeals {
+			items = append(items, ap)
+		}
+		return page(items, p)
 
 	case "result":
 		student := p.StudentID
@@ -114,6 +137,8 @@ func Query(e *Exam, a Actor, op string, p Params) (any, error) {
 					result := outsideDTO(e, d, r, a)
 					result["current"] = outsideDTO(e, d, r, a)
 					result["history"] = []any{}
+					result["exam"] = resultExamSummary(e, d)
+					result["training_available"] = false
 					return result, nil
 				}
 			}
@@ -134,6 +159,8 @@ func Query(e *Exam, a Actor, op string, p Params) (any, error) {
 		}
 		result["current"] = current
 		result["history"] = history
+		result["exam"] = resultExamSummary(e, d)
+		result["training_available"] = e.Kind == "classic" && d.TrainingEnabled && examHasQuestions(e)
 		return result, nil
 	case "protocol", "rounds":
 		i := attemptIndex(d, p.AttemptID)
@@ -312,6 +339,8 @@ func assignmentDTO(d *Division, as *Assignment) map[string]any {
 func resultDTO(e *Exam, d *Division, at *Attempt, a Actor) map[string]any {
 	current := effectiveAttempt(d, at.Student.AccountID)
 	row := map[string]any{"id": at.ID, "exam_id": e.ID, "division_id": d.ID, "student": map[string]any{"account_id": at.Student.AccountID, "full_name": at.Student.FullName}, "attempt_no": at.AttemptNo, "status": at.Status, "raw_total": halfNumber(at.RawHalf), "rounded_total": at.RoundedTotal, "max_score": at.MaxScore, "calculated_grade": at.CalculatedGrade, "effective_grade": effectiveGrade(at), "has_appeal": len(at.Appeals) > 0, "result_version": at.ResultVersion, "resolution_type": at.Resolution, "started_at": at.StartedAt, "completed_at": at.CompletedAt, "published_at": at.CompletedAt, "is_current_attempt": current != nil && current.ID == at.ID}
+	row["exam_name"] = e.Name
+	appendOVDTO(row, at, a)
 	row["exam_date"] = examDateValue(e, d.ID)
 	row["has_active_retake"] = false
 	row["retake_status"] = nil
@@ -333,6 +362,9 @@ func resultDTO(e *Exam, d *Division, at *Attempt, a Actor) map[string]any {
 	row["commission"] = commission
 	row["grade"] = effectiveGrade(at)
 	row["question_count"] = len(at.Presented)
+	if at.ProjectedQuestionCount != nil {
+		row["question_count"] = *at.ProjectedQuestionCount
+	}
 	row["exam_window_snapshot"] = map[string]any{"start_at": at.Config.StartAt, "end_at": at.Config.EndAt}
 	if a.Role == "student" {
 		delete(row, "calculated_grade")
@@ -452,7 +484,7 @@ func attemptDTO(e *Exam, d *Division, at *Attempt, a Actor, p Params) map[string
 	var current any
 	canVote, canReplace, canNext := false, false, false
 	if q := currentQuestion(at); q != nil {
-		row := questionDTO(at, q, a, a.Can(false))
+		row := workspaceQuestionDTO(at, q, a, a.Can(false))
 		current = row
 		canReplace, _ = row["can_replace"].(bool)
 		canNext, _ = row["can_go_next"].(bool)
@@ -474,5 +506,8 @@ func attemptDTO(e *Exam, d *Division, at *Attempt, a Actor, p Params) map[string
 			canStart = examiner(a, at.Members) && report["can_start_now"] == true
 		}
 	}
-	return map[string]any{"id": at.ID, "exam_id": e.ID, "exam_type": e.Kind, "division_id": d.ID, "direction_id": e.DirectionID, "assignment_id": at.AssignmentID, "student": map[string]any{"account_id": at.Student.AccountID, "full_name": at.Student.FullName}, "attempt_no": at.AttemptNo, "history_generation": at.HistoryGeneration, "status": at.Status, "phase": at.Phase, "state_version": at.StateVersion, "result_version": at.ResultVersion, "members": members, "all_members_ready": allReady(at), "started_at": at.StartedAt, "completed_at": at.CompletedAt, "server_now": p.Now, "current_question": current, "progress": map[string]any{"regular_consensus": consensus, "regular_required": required, "replacement_used": at.ReplacementUsed, "replacement_limit": limit, "parts": progress}, "result": result, "permissions": map[string]bool{"can_ready": canReady, "can_start": canStart, "can_vote": canVote, "can_replace": canReplace, "can_go_next": canNext}}
+	row := map[string]any{"id": at.ID, "exam_id": e.ID, "exam_name": e.Name, "exam_type": e.Kind, "division_id": d.ID, "direction_id": e.DirectionID, "assignment_id": at.AssignmentID, "student": map[string]any{"account_id": at.Student.AccountID, "full_name": at.Student.FullName}, "attempt_no": at.AttemptNo, "history_generation": at.HistoryGeneration, "status": at.Status, "phase": at.Phase, "state_version": at.StateVersion, "result_version": at.ResultVersion, "members": members, "all_members_ready": allReady(at), "started_at": at.StartedAt, "completed_at": at.CompletedAt, "server_now": p.Now, "current_question": current, "progress": map[string]any{"regular_consensus": consensus, "regular_required": required, "replacement_used": at.ReplacementUsed, "replacement_limit": limit, "parts": progress}, "result": result, "permissions": map[string]bool{"can_ready": canReady, "can_start": canStart, "can_vote": canVote, "can_replace": canReplace, "can_go_next": canNext, "can_edit_ov": canEditOV(a, at)}}
+	row["workspace_revision"] = workspaceRevision(e, d, at, a, p)
+	appendOVDTO(row, at, a)
+	return row
 }

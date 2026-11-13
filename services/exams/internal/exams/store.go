@@ -24,6 +24,24 @@ func UUID() string {
 func load(ctx context.Context, q interface {
 	QueryRowContext(context.Context, string, ...any) *sql.Row
 }, org, id int64, locked bool) (*Exam, error) {
+	mode, err := V2ReadStorage(ctx, q, org, id)
+	if err != nil {
+		return nil, err
+	}
+	if locked {
+		if tx, ok := q.(*sql.Tx); ok {
+			mode, err = v2Gate(ctx, tx, org, id, true)
+			if err != nil {
+				return nil, err
+			}
+		}
+	}
+	if mode == "V2" {
+		if query, ok := q.(V2Querier); ok {
+			return LoadV2Snapshot(ctx, query, org, id)
+		}
+		return nil, fmt.Errorf("v2 query interface required")
+	}
 	stmt := "SELECT document,next_id FROM exams_catalog_v1 WHERE organization_id=? AND id=?"
 	if locked {
 		stmt += " FOR UPDATE"
@@ -39,6 +57,16 @@ func load(ctx context.Context, q interface {
 	return decodeExam(raw, next)
 }
 func save(ctx context.Context, tx *sql.Tx, e *Exam) error {
+	mode, err := V2StorageMode(ctx, tx, e.OrganizationID, e.ID)
+	if err != nil {
+		return err
+	}
+	if mode == "V2" {
+		return StoreV2Snapshot(ctx, tx, e)
+	}
+	if mode != "LEGACY" {
+		return &APIError{503, "exam_migrating"}
+	}
 	raw, err := encodeExam(e)
 	if err != nil {
 		return err
@@ -95,25 +123,37 @@ func allDivisions(e *Exam) []int64 {
 func listExams(ctx context.Context, q interface {
 	QueryContext(context.Context, string, ...any) (*sql.Rows, error)
 }, org int64) ([]*Exam, error) {
-	rows, err := q.QueryContext(ctx, "SELECT document,next_id FROM exams_catalog_v1 WHERE organization_id=? ORDER BY id", org)
+	rows, err := q.QueryContext(ctx, "SELECT id FROM exams_catalog_v1 WHERE organization_id=? ORDER BY id", org)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-	out := []*Exam{}
+	ids := []int64{}
 	for rows.Next() {
-		var raw []byte
-		var n int64
-		if err = rows.Scan(&raw, &n); err != nil {
+		var id int64
+		if err = rows.Scan(&id); err != nil {
+			rows.Close()
 			return nil, err
 		}
-		e, decodeErr := decodeExam(raw, n)
-		if decodeErr != nil {
-			return nil, decodeErr
+		ids = append(ids, id)
+	}
+	err = rows.Err()
+	rows.Close()
+	if err != nil {
+		return nil, err
+	}
+	query, ok := q.(V2Querier)
+	if !ok {
+		return nil, fmt.Errorf("query interface required")
+	}
+	out := []*Exam{}
+	for _, id := range ids {
+		e, er := load(ctx, query, org, id, false)
+		if er != nil {
+			return nil, er
 		}
 		out = append(out, e)
 	}
-	return out, rows.Err()
+	return out, nil
 }
 func validateKey(s string) bool {
 	if len(s) != 36 {

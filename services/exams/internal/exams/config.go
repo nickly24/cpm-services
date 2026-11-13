@@ -10,10 +10,20 @@ import (
 	"time"
 )
 
-type ServiceConfig struct{ Listen, DSN, AuthURL, CoreURL, Key, RabbitURL, OperationsAuthKey, OperationsDeliveryKey string }
+type ServiceConfig struct {
+	Listen, DSN, AuthURL, CoreURL, Key, RabbitURL, OperationsAuthKey, OperationsDeliveryKey, GatewayKey string
+	NewExamStorageV2                                                                                    bool
+}
 
 func LoadConfig() (ServiceConfig, error) {
-	c := ServiceConfig{Listen: os.Getenv("EXAMS_LISTEN_ADDR"), AuthURL: os.Getenv("EXAMS_AUTH_URL"), CoreURL: os.Getenv("EXAMS_CORE_URL"), Key: os.Getenv("AUTH_INTERNAL_KEY"), RabbitURL: os.Getenv("RABBITMQ_URL"), OperationsAuthKey: os.Getenv("AUTH_OPERATIONS_EXAMS_KEY"), OperationsDeliveryKey: os.Getenv("EXAMS_OPERATIONS_DELIVERY_KEY")}
+	c := ServiceConfig{GatewayKey: os.Getenv("BFF_EXAMS_CONTEXT_KEY"), Listen: os.Getenv("EXAMS_LISTEN_ADDR"), AuthURL: os.Getenv("EXAMS_AUTH_URL"), CoreURL: os.Getenv("EXAMS_CORE_URL"), Key: os.Getenv("AUTH_INTERNAL_KEY"), RabbitURL: os.Getenv("RABBITMQ_URL"), OperationsAuthKey: os.Getenv("AUTH_OPERATIONS_EXAMS_KEY"), OperationsDeliveryKey: os.Getenv("EXAMS_OPERATIONS_DELIVERY_KEY")}
+	switch os.Getenv("EXAMS_NEW_STORAGE") {
+	case "", "legacy":
+	case "v2":
+		c.NewExamStorageV2 = true
+	default:
+		return c, errors.New("invalid EXAMS_NEW_STORAGE mode")
+	}
 	if c.Listen == "" {
 		c.Listen = "127.0.0.1:8010"
 	}
@@ -28,6 +38,16 @@ func LoadConfig() (ServiceConfig, error) {
 	if c.OperationsAuthKey != "" || c.OperationsDeliveryKey != "" {
 		if len(c.OperationsAuthKey) < 32 || len(c.OperationsDeliveryKey) < 32 || c.OperationsAuthKey == c.Key || c.OperationsDeliveryKey == c.Key || c.OperationsAuthKey == c.OperationsDeliveryKey {
 			return c, errors.New("invalid distinct operations credentials")
+		}
+	}
+	if c.GatewayKey != "" {
+		if len(c.GatewayKey) < 32 {
+			return c, errors.New("invalid Exams gateway credential")
+		}
+		for _, other := range []string{c.Key, c.OperationsAuthKey, c.OperationsDeliveryKey, os.Getenv("BFF_TESTS_CONTEXT_KEY"), os.Getenv("BFF_HOMEWORK_CONTEXT_KEY"), os.Getenv("BFF_ATTENDANCE_CONTEXT_KEY"), os.Getenv("EXAMS_SERVICE_KEY")} {
+			if c.GatewayKey == other {
+				return c, errors.New("Exams gateway credential must be distinct")
+			}
 		}
 	}
 	if c.RabbitURL != "" {

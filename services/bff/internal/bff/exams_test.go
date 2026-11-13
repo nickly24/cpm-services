@@ -64,7 +64,7 @@ func TestExamOpenAPIMatchesPublicBoundary(t *testing.T) {
 			}
 		}
 	}
-	if count != 64 {
+	if count != 68 {
 		t.Fatalf("unexpected public owner operations: %d", count)
 	}
 	refs := regexp.MustCompile(`"\$ref"\s*:\s*"#/components/schemas/([^"]+)"`)
@@ -79,6 +79,61 @@ func TestExamOpenAPIMatchesPublicBoundary(t *testing.T) {
 }
 func oneHTTPMethod(method string) bool {
 	return method == "get" || method == "post" || method == "put" || method == "patch" || method == "delete"
+}
+
+func TestExamWorkspaceAndResultTransportSchema(t *testing.T) {
+	var spec struct {
+		Components struct {
+			Schemas map[string]struct {
+				Properties map[string]json.RawMessage
+				Required   []string
+			}
+		}
+		Paths map[string]map[string]struct{ Parameters []struct{ Name, In string } }
+	}
+	if err := json.Unmarshal(openAPI, &spec); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"Exams_Attempt", "Exams_AttemptState"} {
+		property := spec.Components.Schemas[name].Properties["workspace_revision"]
+		var kind struct{ Type string }
+		if err := json.Unmarshal(property, &kind); err != nil || kind.Type != "string" {
+			t.Fatalf("%s lacks workspace permission/config polling fence", name)
+		}
+	}
+	for _, name := range []string{"Exams_Result", "Exams_OutsideResult"} {
+		properties := spec.Components.Schemas[name].Properties
+		for _, field := range []string{"exam_name", "exam", "training_available"} {
+			if len(properties[field]) == 0 {
+				t.Fatalf("%s loses owner field %s", name, field)
+			}
+		}
+		var summary struct{ Properties map[string]json.RawMessage }
+		if err := json.Unmarshal(properties["exam"], &summary); err != nil {
+			t.Fatal(err)
+		}
+		for _, field := range []string{"id", "direction_id", "exam_type", "training_enabled", "start_at", "end_at"} {
+			if len(summary.Properties[field]) == 0 {
+				t.Fatalf("%s loses exam navigation/training field %s", name, field)
+			}
+		}
+	}
+	for _, name := range []string{"Exams_Attempt", "Exams_Result"} {
+		for _, field := range []string{"ov_status", "ov_comment", "ov_revision"} {
+			if len(spec.Components.Schemas[name].Properties[field]) == 0 {
+				t.Fatalf("%s loses %s", name, field)
+			}
+		}
+	}
+	queries := map[string]bool{}
+	for _, p := range spec.Paths["/bff/exams/{exam}/attempts/{attempt}/appeals"]["get"].Parameters {
+		if p.In == "query" {
+			queries[p.Name] = true
+		}
+	}
+	if len(queries) != 3 || !queries["limit"] || !queries["offset"] || !queries["q"] {
+		t.Fatalf("appeal history must expose its own page contract, got %v", queries)
+	}
 }
 
 func TestExamAllowlist(t *testing.T) {

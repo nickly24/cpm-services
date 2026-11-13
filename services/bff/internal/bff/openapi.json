@@ -7734,6 +7734,227 @@
             "sessionCookie": []
           }
         ]
+      },
+      "get": {
+        "description": "Paginated appeal history for a visible completed attempt; only authorized roles.",
+        "operationId": "get_v1_exams_exam_attempts_attempt_appeals",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "exam",
+            "required": true,
+            "schema": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "attempt",
+            "required": true,
+            "schema": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "maximum": 200,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "schema": {
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CPM-Request",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "const": "1"
+            }
+          },
+          {
+            "name": "X-CPM-Context",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "items": {
+                          "items": {
+                            "$ref": "#/components/schemas/Exams_Appeal"
+                          },
+                          "type": "array"
+                        },
+                        "limit": {
+                          "minimum": 1,
+                          "type": "integer"
+                        },
+                        "offset": {
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "total": {
+                          "minimum": 0,
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "items",
+                        "total",
+                        "limit",
+                        "offset"
+                      ],
+                      "type": "object"
+                    },
+                    "status": {
+                      "const": true
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful operation"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Exams_Error"
+                }
+              }
+            },
+            "description": "Rejected request or unavailable dependency"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Exams_Error"
+                }
+              }
+            },
+            "description": "Rejected request or unavailable dependency"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Exams_Error"
+                }
+              }
+            },
+            "description": "Rejected request or unavailable dependency"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Exams_Error"
+                }
+              }
+            },
+            "description": "Rejected request or unavailable dependency"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Exams_Error"
+                }
+              }
+            },
+            "description": "Rejected request or unavailable dependency"
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Exams_Error"
+                }
+              }
+            },
+            "description": "Rejected request or unavailable dependency"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Exams_Error"
+                }
+              }
+            },
+            "description": "Rejected request or unavailable dependency"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Exams_Error"
+                }
+              }
+            },
+            "description": "Rejected request or unavailable dependency"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Exams_Error"
+                }
+              }
+            },
+            "description": "Rejected request or unavailable dependency"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Exams_Error"
+                }
+              }
+            },
+            "description": "Rejected request or unavailable dependency"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
       }
     },
     "/bff/exams/{exam}/attempts/{attempt}/next-question": {
@@ -76438,6 +76659,542 @@
         ],
         "summary": "Активные ученики и экзаменаторы: exams.view или users.view, с пагинацией"
       }
+    },
+    "/bff/exams/{exam}/attempts/{attempt}/workspace": {
+      "get": {
+        "description": "Current assigned attempt workspace including exam name.",
+        "operationId": "get_v1_exams_exam_attempts_attempt_workspace",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "exam",
+            "required": true,
+            "schema": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "attempt",
+            "required": true,
+            "schema": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "X-CPM-Request",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "const": "1"
+            }
+          },
+          {
+            "name": "X-CPM-Context",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Exams_Attempt"
+                    },
+                    "status": {
+                      "const": true
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful operation"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Exams_Error"
+                }
+              }
+            },
+            "description": "Rejected request or unavailable dependency"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Exams_Error"
+                }
+              }
+            },
+            "description": "Rejected request or unavailable dependency"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Exams_Error"
+                }
+              }
+            },
+            "description": "Rejected request or unavailable dependency"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Exams_Error"
+                }
+              }
+            },
+            "description": "Rejected request or unavailable dependency"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Exams_Error"
+                }
+              }
+            },
+            "description": "Rejected request or unavailable dependency"
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Exams_Error"
+                }
+              }
+            },
+            "description": "Rejected request or unavailable dependency"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Exams_Error"
+                }
+              }
+            },
+            "description": "Rejected request or unavailable dependency"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Exams_Error"
+                }
+              }
+            },
+            "description": "Rejected request or unavailable dependency"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Exams_Error"
+                }
+              }
+            },
+            "description": "Rejected request or unavailable dependency"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Exams_Error"
+                }
+              }
+            },
+            "description": "Rejected request or unavailable dependency"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
+      }
+    },
+    "/bff/exams/{exam}/attempts/{attempt}/state": {
+      "get": {
+        "description": "Small authorized state digest containing revisions and current question/round IDs, without question text or comments. JSON HTTP 200.",
+        "operationId": "get_v1_exams_exam_attempts_attempt_state",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "exam",
+            "required": true,
+            "schema": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "attempt",
+            "required": true,
+            "schema": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "X-CPM-Request",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "const": "1"
+            }
+          },
+          {
+            "name": "X-CPM-Context",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Exams_AttemptState"
+                    },
+                    "status": {
+                      "const": true
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful operation"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Exams_Error"
+                }
+              }
+            },
+            "description": "Rejected request or unavailable dependency"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Exams_Error"
+                }
+              }
+            },
+            "description": "Rejected request or unavailable dependency"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Exams_Error"
+                }
+              }
+            },
+            "description": "Rejected request or unavailable dependency"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Exams_Error"
+                }
+              }
+            },
+            "description": "Rejected request or unavailable dependency"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Exams_Error"
+                }
+              }
+            },
+            "description": "Rejected request or unavailable dependency"
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Exams_Error"
+                }
+              }
+            },
+            "description": "Rejected request or unavailable dependency"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Exams_Error"
+                }
+              }
+            },
+            "description": "Rejected request or unavailable dependency"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Exams_Error"
+                }
+              }
+            },
+            "description": "Rejected request or unavailable dependency"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Exams_Error"
+                }
+              }
+            },
+            "description": "Rejected request or unavailable dependency"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Exams_Error"
+                }
+              }
+            },
+            "description": "Rejected request or unavailable dependency"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
+      }
+    },
+    "/bff/exams/{exam}/attempts/{attempt}/ov": {
+      "post": {
+        "description": "Set nullable OV status for this attempt. Remarks allow an optional comment. Uses its own expected_ov_revision; does not change scores or rating source.",
+        "operationId": "post_v1_exams_exam_attempts_attempt_ov",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "exam",
+            "required": true,
+            "schema": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "attempt",
+            "required": true,
+            "schema": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "UUID identifying this command. Retry the same command with the same key; reuse with different body, path or division returns 409.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CPM-Request",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "const": "1"
+            }
+          },
+          {
+            "name": "X-CPM-Context",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Exams_OVCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Exams_LifecycleResponse"
+                    },
+                    "status": {
+                      "const": true
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful operation"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Exams_Error"
+                }
+              }
+            },
+            "description": "Rejected request or unavailable dependency"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Exams_Error"
+                }
+              }
+            },
+            "description": "Rejected request or unavailable dependency"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Exams_Error"
+                }
+              }
+            },
+            "description": "Rejected request or unavailable dependency"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Exams_Error"
+                }
+              }
+            },
+            "description": "Rejected request or unavailable dependency"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Exams_Error"
+                }
+              }
+            },
+            "description": "Rejected request or unavailable dependency"
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Exams_Error"
+                }
+              }
+            },
+            "description": "Rejected request or unavailable dependency"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Exams_Error"
+                }
+              }
+            },
+            "description": "Rejected request or unavailable dependency"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Exams_Error"
+                }
+              }
+            },
+            "description": "Rejected request or unavailable dependency"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Exams_Error"
+                }
+              }
+            },
+            "description": "Rejected request or unavailable dependency"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Exams_Error"
+                }
+              }
+            },
+            "description": "Rejected request or unavailable dependency"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -77150,6 +77907,9 @@
             "minimum": 0,
             "type": "integer"
           },
+          "readiness": {
+            "$ref": "#/components/schemas/Exams_Readiness"
+          },
           "replacement_limit": {
             "minimum": 0,
             "type": "integer"
@@ -77169,9 +77929,6 @@
           },
           "student": {
             "$ref": "#/components/schemas/Exams_Member"
-          },
-          "readiness": {
-            "$ref": "#/components/schemas/Exams_Readiness"
           }
         },
         "required": [
@@ -77534,6 +78291,9 @@
             "minimum": 1,
             "type": "integer"
           },
+          "exam_name": {
+            "type": "string"
+          },
           "exam_type": {
             "type": "string"
           },
@@ -77575,6 +78335,30 @@
               "type": "object"
             },
             "type": "array"
+          },
+          "ov_comment": {
+            "description": "Optional remarks-only comment; otherwise null",
+            "maxLength": 2000,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "ov_revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "ov_status": {
+            "enum": [
+              "accepted",
+              "remarks",
+              "missing",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "permissions": {
             "$ref": "#/components/schemas/Exams_Permissions"
@@ -77633,6 +78417,9 @@
           },
           "student": {
             "$ref": "#/components/schemas/Exams_Member"
+          },
+          "workspace_revision": {
+            "type": "string"
           }
         },
         "required": [
@@ -77671,6 +78458,10 @@
       "Exams_Commission": {
         "additionalProperties": false,
         "properties": {
+          "assigned_students_count": {
+            "minimum": 0,
+            "type": "integer"
+          },
           "id": {
             "minimum": 1,
             "type": "integer"
@@ -77685,10 +78476,6 @@
             "type": "string"
           },
           "revision": {
-            "minimum": 0,
-            "type": "integer"
-          },
-          "assigned_students_count": {
             "minimum": 0,
             "type": "integer"
           }
@@ -78149,6 +78936,14 @@
       "Exams_ExamSummary": {
         "additionalProperties": false,
         "properties": {
+          "assigned_students_count": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "cards_count": {
+            "minimum": 0,
+            "type": "integer"
+          },
           "connected": {
             "type": "boolean"
           },
@@ -78233,6 +79028,10 @@
             "minimum": 1,
             "type": "integer"
           },
+          "parts_count": {
+            "minimum": 0,
+            "type": "integer"
+          },
           "revision": {
             "minimum": 0,
             "type": "integer"
@@ -78246,18 +79045,6 @@
           },
           "training_enabled": {
             "type": "boolean"
-          },
-          "parts_count": {
-            "minimum": 0,
-            "type": "integer"
-          },
-          "cards_count": {
-            "minimum": 0,
-            "type": "integer"
-          },
-          "assigned_students_count": {
-            "minimum": 0,
-            "type": "integer"
           }
         },
         "required": [
@@ -78478,6 +79265,13 @@
             "minimum": 1,
             "type": "integer"
           },
+          "connected_division_ids": {
+            "items": {
+              "minimum": 1,
+              "type": "integer"
+            },
+            "type": "array"
+          },
           "division_id": {
             "minimum": 1,
             "type": "integer"
@@ -78489,6 +79283,10 @@
             "type": "array"
           },
           "exam_id": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "exam_revision": {
             "minimum": 1,
             "type": "integer"
           },
@@ -78605,6 +79403,10 @@
       "Exams_ImportResult": {
         "additionalProperties": false,
         "properties": {
+          "account_id": {
+            "minimum": 1,
+            "type": "integer"
+          },
           "changed": {
             "type": "boolean"
           },
@@ -78618,6 +79420,18 @@
             },
             "type": "object"
           },
+          "division_id": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "exam_id": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "exam_revision": {
+            "minimum": 1,
+            "type": "integer"
+          },
           "expires_at": {
             "format": "date-time",
             "type": [
@@ -78627,6 +79441,25 @@
           },
           "id": {
             "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "questions",
+              "assignments",
+              "outside"
+            ],
+            "type": "string"
+          },
+          "native_command_key": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "operation_job_id": {
+            "type": "string"
+          },
+          "organization_id": {
+            "minimum": 1,
+            "type": "integer"
           },
           "rating_changed": {
             "type": "boolean"
@@ -78651,6 +79484,10 @@
           "total": {
             "minimum": 0,
             "type": "integer"
+          },
+          "validation_hash": {
+            "pattern": "^[a-f0-9]{64}$",
+            "type": "string"
           }
         },
         "required": [
@@ -79035,6 +79872,59 @@
             "minimum": 1,
             "type": "integer"
           },
+          "exam": {
+            "additionalProperties": false,
+            "properties": {
+              "date": {
+                "type": "string"
+              },
+              "direction_id": {
+                "minimum": 1,
+                "type": "integer"
+              },
+              "end_at": {
+                "format": "date-time",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "exam_date": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "exam_type": {
+                "type": "string"
+              },
+              "id": {
+                "minimum": 1,
+                "type": "integer"
+              },
+              "name": {
+                "type": "string"
+              },
+              "start_at": {
+                "format": "date-time",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "training_enabled": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "exam_type",
+              "direction_id",
+              "training_enabled"
+            ],
+            "type": "object"
+          },
           "exam_date": {
             "format": "date",
             "type": [
@@ -79045,6 +79935,9 @@
           "exam_id": {
             "minimum": 1,
             "type": "integer"
+          },
+          "exam_name": {
+            "type": "string"
           },
           "examinator": {
             "type": "string"
@@ -79073,6 +79966,9 @@
           },
           "student": {
             "$ref": "#/components/schemas/Exams_Member"
+          },
+          "training_available": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -79202,6 +80098,9 @@
       "Exams_Permissions": {
         "additionalProperties": false,
         "properties": {
+          "can_edit_ov": {
+            "type": "boolean"
+          },
           "can_go_next": {
             "type": "boolean"
           },
@@ -79239,6 +80138,10 @@
           "can_replace": {
             "type": "boolean"
           },
+          "completed_rounds_count": {
+            "minimum": 0,
+            "type": "integer"
+          },
           "consensus": {
             "type": "number"
           },
@@ -79256,6 +80159,16 @@
           "id": {
             "minimum": 1,
             "type": "integer"
+          },
+          "last_completed_round": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Exams_Round"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "part_code": {
             "type": "string"
@@ -79453,6 +80366,9 @@
             "minimum": 1,
             "type": "integer"
           },
+          "part_code": {
+            "type": "string"
+          },
           "part_id": {
             "minimum": 1,
             "type": "integer"
@@ -79463,9 +80379,6 @@
           "revision": {
             "minimum": 0,
             "type": "integer"
-          },
-          "part_code": {
-            "type": "string"
           }
         },
         "required": [
@@ -79889,6 +80802,10 @@
       "Exams_Receipt": {
         "additionalProperties": false,
         "properties": {
+          "applied_ov_revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
           "applied_state_version": {
             "minimum": 1,
             "type": "integer"
@@ -79979,6 +80896,59 @@
             "minimum": 0,
             "type": "integer"
           },
+          "exam": {
+            "additionalProperties": false,
+            "properties": {
+              "date": {
+                "type": "string"
+              },
+              "direction_id": {
+                "minimum": 1,
+                "type": "integer"
+              },
+              "end_at": {
+                "format": "date-time",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "exam_date": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "exam_type": {
+                "type": "string"
+              },
+              "id": {
+                "minimum": 1,
+                "type": "integer"
+              },
+              "name": {
+                "type": "string"
+              },
+              "start_at": {
+                "format": "date-time",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "training_enabled": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "exam_type",
+              "direction_id",
+              "training_enabled"
+            ],
+            "type": "object"
+          },
           "exam_date": {
             "format": "date",
             "type": [
@@ -79989,6 +80959,9 @@
           "exam_id": {
             "minimum": 1,
             "type": "integer"
+          },
+          "exam_name": {
+            "type": "string"
           },
           "exam_window_snapshot": {
             "additionalProperties": false,
@@ -80013,6 +80986,10 @@
               "end_at"
             ],
             "type": "object"
+          },
+          "first_attempt_id": {
+            "minimum": 0,
+            "type": "integer"
           },
           "grade": {
             "maximum": 5,
@@ -80046,6 +81023,30 @@
             "minimum": 0,
             "type": "integer"
           },
+          "ov_comment": {
+            "description": "Optional remarks-only comment; otherwise null",
+            "maxLength": 2000,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "ov_revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "ov_status": {
+            "enum": [
+              "accepted",
+              "remarks",
+              "missing",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "published_at": {
             "format": "date-time",
             "type": [
@@ -80066,6 +81067,13 @@
           "result_version": {
             "minimum": 1,
             "type": "integer"
+          },
+          "retake_assignment_id": {
+            "minimum": 1,
+            "type": [
+              "integer",
+              "null"
+            ]
           },
           "retake_status": {
             "enum": [
@@ -80100,16 +81108,8 @@
           "student": {
             "$ref": "#/components/schemas/Exams_Member"
           },
-          "first_attempt_id": {
-            "minimum": 0,
-            "type": "integer"
-          },
-          "retake_assignment_id": {
-            "minimum": 1,
-            "type": [
-              "integer",
-              "null"
-            ]
+          "training_available": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -80446,6 +81446,33 @@
             },
             "type": "array"
           },
+          "cards_pagination": {
+            "additionalProperties": false,
+            "properties": {
+              "limit": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "offset": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "total": {
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "total",
+              "limit",
+              "offset"
+            ],
+            "type": "object"
+          },
+          "cards_total": {
+            "minimum": 0,
+            "type": "integer"
+          },
           "division_id": {
             "minimum": 1,
             "type": "integer"
@@ -80464,12 +81491,22 @@
                   "null"
                 ]
               },
+              "exam_date": {
+                "format": "date",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
               "exam_type": {
                 "type": "string"
               },
               "id": {
                 "minimum": 1,
                 "type": "integer"
+              },
+              "name": {
+                "type": "string"
               },
               "start_at": {
                 "format": "date-time",
@@ -80484,16 +81521,6 @@
               "version": {
                 "minimum": 0,
                 "type": "integer"
-              },
-              "name": {
-                "type": "string"
-              },
-              "exam_date": {
-                "format": "date",
-                "type": [
-                  "string",
-                  "null"
-                ]
               }
             },
             "required": [
@@ -80543,6 +81570,10 @@
             },
             "type": "array"
           },
+          "parts_count": {
+            "minimum": 0,
+            "type": "integer"
+          },
           "preview": {
             "type": "boolean"
           },
@@ -80560,37 +81591,6 @@
           },
           "success": {
             "type": "boolean"
-          },
-          "cards_total": {
-            "minimum": 0,
-            "type": "integer"
-          },
-          "parts_count": {
-            "minimum": 0,
-            "type": "integer"
-          },
-          "cards_pagination": {
-            "additionalProperties": false,
-            "properties": {
-              "limit": {
-                "minimum": 0,
-                "type": "integer"
-              },
-              "offset": {
-                "minimum": 0,
-                "type": "integer"
-              },
-              "total": {
-                "minimum": 0,
-                "type": "integer"
-              }
-            },
-            "required": [
-              "total",
-              "limit",
-              "offset"
-            ],
-            "type": "object"
           }
         },
         "required": [
@@ -82810,6 +83810,119 @@
           "date_to"
         ],
         "additionalProperties": false
+      },
+      "Exams_OVCommand": {
+        "additionalProperties": false,
+        "properties": {
+          "expected_ov_revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "ov_comment": {
+            "description": "Optional remarks-only comment; otherwise null",
+            "maxLength": 2000,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "ov_status": {
+            "enum": [
+              "accepted",
+              "remarks",
+              "missing",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "expected_ov_revision",
+          "ov_status",
+          "ov_comment"
+        ],
+        "type": "object"
+      },
+      "Exams_AttemptState": {
+        "additionalProperties": false,
+        "properties": {
+          "current_presented_id": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "current_round_id": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "exam_id": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "exam_name": {
+            "type": "string"
+          },
+          "id": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "ov_revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "permissions": {
+            "additionalProperties": false,
+            "properties": {
+              "can_edit_ov": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "can_edit_ov"
+            ],
+            "type": "object"
+          },
+          "phase": {
+            "type": "string"
+          },
+          "result_version": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "server_now": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "state_version": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "workspace_revision": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "exam_id",
+          "state_version",
+          "ov_revision",
+          "status",
+          "phase",
+          "server_now"
+        ],
+        "type": "object"
       }
     }
   }

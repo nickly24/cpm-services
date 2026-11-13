@@ -121,6 +121,20 @@ func loadImportSession(r *http.Request, q interface {
 	if session.State != "editable" && session.State != "committed" {
 		return session, &APIError{503, "invalid_import_state"}
 	}
+	if normalizedImportRows(session.Rows) && r.Method != "GET" && session.State != "committed" {
+		reader, ok := q.(V2Querier)
+		if !ok {
+			return session, &APIError{503, "invalid_preview_storage"}
+		}
+		rows, er := loadImportRowsV2(r.Context(), reader, id)
+		if er != nil {
+			return session, er
+		}
+		session.Rows, er = json.Marshal(rows)
+		if er != nil {
+			return session, er
+		}
+	}
 	return session, nil
 }
 func importRequestScope(e *Exam, a Actor, p Params, edit bool, kind string) error {
@@ -235,19 +249,19 @@ func (s *Server) importRoute(w http.ResponseWriter, r *http.Request) {
 		hash := sha256.Sum256(content)
 		sourceHash := hex.EncodeToString(hash[:])
 		raw, _ := json.Marshal(map[string]string{"filename": filename, "hash": sourceHash})
+		p.Members, er = s.importMembers(r, a, p, ex, rows)
+		if er != nil {
+			failure(w, er)
+			return
+		}
 		out, code, er := s.mutate(r, a, raw, id, func(tx *sql.Tx, e *Exam) (any, error) {
 			p.Now = time.Now().UTC()
-			members, er := s.importMembers(r, a, p, e, rows)
-			if er != nil {
-				return nil, er
-			}
-			p.Members = members
 			validated, er := ValidateImport(e, a, kind, p, rows)
 			if er != nil {
 				return nil, er
 			}
 			sid := UUID()
-			encoded, er := json.Marshal(validated)
+			encoded, er := importRowsEncoding(r.Context(), tx, e, validated)
 			if er != nil {
 				return nil, er
 			}
@@ -255,6 +269,11 @@ func (s *Server) importRoute(w http.ResponseWriter, r *http.Request) {
 			_, er = tx.ExecContext(r.Context(), "INSERT INTO exams_imports_v1(id,organization_id,division_id,account_id,exam_id,kind,rows_json,expires_at,source_filename,source_hash) VALUES(?,?,?,?,?,?,?,?,?,?)", sid, a.OrganizationID, p.DivisionID, a.AccountID, id, kind, encoded, expiry, filename, sourceHash)
 			if er != nil {
 				return nil, er
+			}
+			if normalizedImportRows(encoded) {
+				if er = saveImportRowsV2(r.Context(), tx, sid, 1, validated); er != nil {
+					return nil, er
+				}
 			}
 			return importPreview(sid, 1, "editable", kind, e, a, p, validated, expiry, filename, sourceHash, nil, page)
 		}, func(e *Exam) error { return importRequestScope(e, a, p, true, kind) })
@@ -277,6 +296,15 @@ func (s *Server) importRoute(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if r.Method == "GET" {
+		if normalizedImportRows(session.Rows) {
+			out, er := s.importPageV2(r, a, p, ex, kind, sessionID, page)
+			if er != nil {
+				failure(w, er)
+				return
+			}
+			respond(w, 200, out)
+			return
+		}
 		var rows []ImportRow
 		if json.Unmarshal(session.Rows, &rows) != nil {
 			failure(w, &APIError{503, "invalid_preview_storage"})
@@ -332,6 +360,49 @@ func (s *Server) importRoute(w http.ResponseWriter, r *http.Request) {
 		failure(w, Bad("unexpected_changes"))
 		return
 	}
+	applyChanges := func(rows []ImportRow) ([]ImportRow, error) {
+		seen := map[string]bool{}
+		indices := map[string]int{}
+		for index, row := range rows {
+			indices[row.RowID] = index
+		}
+		for _, change := range in.Changes {
+			if seen[change.RowID] {
+				return nil, Bad("duplicate_preview_row")
+			}
+			seen[change.RowID] = true
+			index, found := indices[change.RowID]
+			if !found {
+				return nil, Bad("unknown_preview_row")
+			}
+			if len(change.Input) > 0 {
+				rows[index].Input = change.Input
+				rows[index].PrivilegeBaselineVersion = nil
+				rows[index].PrivilegeBaselineAccountID = 0
+			}
+			if change.Excluded != nil {
+				rows[index].Excluded = *change.Excluded
+			}
+		}
+		return rows, nil
+	}
+	if session.State != "committed" {
+		var referenceRows []ImportRow
+		if json.Unmarshal(session.Rows, &referenceRows) != nil {
+			failure(w, &APIError{503, "invalid_preview_storage"})
+			return
+		}
+		referenceRows, err = applyChanges(referenceRows)
+		if err != nil {
+			failure(w, err)
+			return
+		}
+		p.Members, err = s.importMembers(r, a, p, ex, referenceRows)
+		if err != nil {
+			failure(w, err)
+			return
+		}
+	}
 	out, code, err := s.mutate(r, a, raw, id, func(tx *sql.Tx, e *Exam) (any, error) {
 		p.Now = time.Now().UTC()
 		locked, er := loadImportSession(r, tx, a, p, id, kind, sessionID, true)
@@ -358,30 +429,7 @@ func (s *Server) importRoute(w http.ResponseWriter, r *http.Request) {
 		if json.Unmarshal(locked.Rows, &rows) != nil {
 			return nil, &APIError{503, "invalid_preview_storage"}
 		}
-		seen := map[string]bool{}
-		indices := map[string]int{}
-		for index, row := range rows {
-			indices[row.RowID] = index
-		}
-		for _, change := range in.Changes {
-			if seen[change.RowID] {
-				return nil, Bad("duplicate_preview_row")
-			}
-			seen[change.RowID] = true
-			index, found := indices[change.RowID]
-			if !found {
-				return nil, Bad("unknown_preview_row")
-			}
-			if len(change.Input) > 0 {
-				rows[index].Input = change.Input
-				rows[index].PrivilegeBaselineVersion = nil
-				rows[index].PrivilegeBaselineAccountID = 0
-			}
-			if change.Excluded != nil {
-				rows[index].Excluded = *change.Excluded
-			}
-		}
-		p.Members, er = s.importMembers(r, a, p, e, rows)
+		rows, er = applyChanges(rows)
 		if er != nil {
 			return nil, er
 		}
@@ -450,18 +498,28 @@ func (s *Server) importRoute(w http.ResponseWriter, r *http.Request) {
 			if er != nil {
 				return nil, er
 			}
-			rowsJSON, er := json.Marshal(checked)
+			rowsJSON, er := importRowsEncoding(r.Context(), tx, e, checked)
 			if er != nil {
 				return nil, er
+			}
+			if normalizedImportRows(rowsJSON) {
+				if er = saveImportRowsV2(r.Context(), tx, sessionID, locked.Revision, checked); er != nil {
+					return nil, er
+				}
 			}
 			_, er = tx.ExecContext(r.Context(), "UPDATE exams_imports_v1 SET state='committed',rows_json=?,result=?,expires_at=? WHERE id=?", rowsJSON, encoded, expiry, sessionID)
 			return receipt, er
 		}
-		encoded, er := json.Marshal(checked)
+		encoded, er := importRowsEncoding(r.Context(), tx, e, checked)
 		if er != nil {
 			return nil, er
 		}
 		revision := locked.Revision + 1
+		if normalizedImportRows(encoded) {
+			if er = saveImportRowsV2(r.Context(), tx, sessionID, revision, checked); er != nil {
+				return nil, er
+			}
+		}
 		_, er = tx.ExecContext(r.Context(), "UPDATE exams_imports_v1 SET revision=?,rows_json=? WHERE id=?", revision, encoded, sessionID)
 		if er != nil {
 			return nil, er

@@ -1,6 +1,7 @@
 package exams
 
 import (
+	"database/sql"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -59,7 +60,22 @@ func (s *Server) studentResults(w http.ResponseWriter, r *http.Request) {
 	outside := `(SELECT JSON_ARRAYAGG(o.doc) FROM JSON_TABLE(JSON_EXTRACT(document,'` + path + `.outside_results'),'$[*]' COLUMNS(doc JSON PATH '$',student_id BIGINT PATH '$.student.account_id')) o WHERE o.student_id=` + student + `)`
 	assignments := `(SELECT JSON_ARRAYAGG(JSON_REMOVE(aa.doc,'$.members')) FROM JSON_TABLE(JSON_EXTRACT(document,'` + path + `.assignments'),'$[*]' COLUMNS(doc JSON PATH '$',student_id BIGINT PATH '$.student.account_id')) aa WHERE aa.student_id=` + student + `)`
 	query := `SELECT ` + catalogProjection() + `,JSON_OBJECT('date',JSON_EXTRACT(document,'` + path + `.date'),'config',JSON_EXTRACT(document,'` + path + `.config')),` + attempts + `,` + outside + `,` + assignments + ` FROM exams_catalog_v1 WHERE organization_id=? AND JSON_CONTAINS_PATH(document,'one',?)`
-	rows, err := s.DB.QueryContext(r.Context(), query, a.OrganizationID, path)
+	// Both storage owners are read at the same instant during a live cutover.
+	tx, err := s.DB.BeginTx(r.Context(), &sql.TxOptions{ReadOnly: true, Isolation: sql.LevelRepeatableRead})
+	if err != nil {
+		failure(w, err)
+		return
+	}
+	defer tx.Rollback()
+	available, err := v2SchemaAvailable(r.Context(), tx, a.OrganizationID)
+	if err != nil {
+		failure(w, err)
+		return
+	}
+	if available {
+		query += " AND NOT EXISTS (SELECT 1 FROM exam_storage_routes_v2 sr WHERE sr.organization_id=exams_catalog_v1.organization_id AND sr.exam_id=exams_catalog_v1.id AND sr.active_storage='V2')"
+	}
+	rows, err := tx.QueryContext(r.Context(), query, a.OrganizationID, path)
 	if err != nil {
 		failure(w, err)
 		return
@@ -139,6 +155,24 @@ func (s *Server) studentResults(w http.ResponseWriter, r *http.Request) {
 	if err = rows.Err(); err != nil {
 		failure(w, err)
 		return
+	}
+	rows.Close()
+	if available {
+		extra, er := v2StudentResults(r.Context(), tx, a, p)
+		if er != nil {
+			failure(w, er)
+			return
+		}
+		for _, v := range extra {
+			e, result := v.Exam, v.Result
+			if !dateFilter.Match(e, p.DivisionID) || p.Query["direction_id"] != "" && p.Query["direction_id"] != strconv.FormatInt(e.DirectionID, 10) || p.Query["type"] != "" && p.Query["type"] != e.Kind || !queryMatches(p, e.Name, directionNames[e.DirectionID]) {
+				continue
+			}
+			if grade := p.Query["grade"]; grade != "" && grade != fmt.Sprint(result["grade"]) {
+				continue
+			}
+			values = append(values, record{e, result})
+		}
 	}
 	sort.SliceStable(values, func(i, j int) bool {
 		left, right := values[i], values[j]

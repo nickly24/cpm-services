@@ -208,6 +208,27 @@ func examsOpenAPI() map[string]any {
 	attemptMembers := properties("Attempt")["members"].(map[string]any)["items"].(map[string]any)
 	attemptMembers["properties"].(map[string]any)["ready_at"] = at
 	schemas["MetadataCommand"] = openAPIObject(map[string]any{"expected_revision": rev(), "name": map[string]any{"type": "string", "maxLength": 250}, "date": date}, "expected_revision")
+	ovStatus := map[string]any{"type": []string{"string", "null"}, "enum": []any{"accepted", "remarks", "missing", nil}}
+	ovComment := map[string]any{"type": []string{"string", "null"}, "maxLength": 2000, "description": "Optional remarks-only comment; otherwise null"}
+	for _, name := range []string{"Attempt", "Result"} {
+		properties(name)["ov_status"] = ovStatus
+		properties(name)["ov_comment"] = ovComment
+		properties(name)["ov_revision"] = rev()
+	}
+	properties("Receipt")["applied_ov_revision"] = rev()
+	examSummary := openAPIObject(map[string]any{"id": id(), "name": str(), "exam_type": str(), "direction_id": id(), "date": str(), "exam_date": map[string]any{"type": []string{"string", "null"}}, "start_at": at, "end_at": at, "training_enabled": boolean()}, "id", "name", "exam_type", "direction_id", "training_enabled")
+	for _, name := range []string{"Result", "OutsideResult"} {
+		properties(name)["exam_name"] = str()
+		properties(name)["exam"] = examSummary
+		properties(name)["training_available"] = boolean()
+	}
+	properties("Attempt")["exam_name"] = str()
+	properties("Attempt")["workspace_revision"] = str()
+	properties("Permissions")["can_edit_ov"] = boolean()
+	properties("PresentedQuestion")["last_completed_round"] = map[string]any{"anyOf": []any{openAPIRef("Round"), map[string]any{"type": "null"}}}
+	properties("PresentedQuestion")["completed_rounds_count"] = rev()
+	schemas["OVCommand"] = openAPIObject(map[string]any{"expected_ov_revision": rev(), "ov_status": ovStatus, "ov_comment": ovComment}, "expected_ov_revision", "ov_status", "ov_comment")
+	schemas["AttemptState"] = openAPIObject(map[string]any{"workspace_revision": str(), "id": id(), "exam_id": id(), "exam_name": str(), "state_version": id(), "result_version": id(), "ov_revision": rev(), "status": str(), "phase": str(), "server_now": at, "current_presented_id": map[string]any{"type": []string{"integer", "null"}}, "current_round_id": map[string]any{"type": []string{"integer", "null"}}, "permissions": openAPIObject(map[string]any{"can_edit_ov": boolean()}, "can_edit_ov")}, "id", "exam_id", "state_version", "ov_revision", "status", "phase", "server_now")
 	paths := map[string]any{}
 	add := func(method, path, input string, output any, description string) {
 		params := []any{}
@@ -299,6 +320,10 @@ func examsOpenAPI() map[string]any {
 	add("get", "/v1/exams/{exam}/attempts", "", page(openAPIRef("Attempt")), "Attempts visible to the administrator or assigned examiner")
 	add("post", "/v1/exams/{exam}/assignments/{assignment}/attempts/ensure", "HistoryCommand", openAPIRef("LifecycleResponse"), "Assigned examiner creates or returns a pending attempt in this history generation")
 	add("get", "/v1/exams/{exam}/attempts/{attempt}", "", map[string]any{"oneOf": []any{openAPIRef("Attempt"), openAPIRef("Result")}}, "Role-specific attempt; students receive only their completed result")
+	add("get", "/v1/exams/{exam}/attempts/{attempt}/appeals", "", page(openAPIRef("Appeal")), "Paged appeal history visible to administrators with Exams view")
+	add("get", "/v1/exams/{exam}/attempts/{attempt}/workspace", "", openAPIRef("Attempt"), "One role-scoped attempt workspace with exam name and bounded round preview")
+	add("get", "/v1/exams/{exam}/attempts/{attempt}/state", "", openAPIRef("AttemptState"), "Small authorized state digest without questions or comments")
+	add("post", "/v1/exams/{exam}/attempts/{attempt}/ov", "OVCommand", openAPIRef("LifecycleResponse"), "Assigned examiner or editing administrator records nullable OV with independent optimistic revision; no score/source change")
 	add("get", "/v1/exams/{exam}/attempts/{attempt}/protocol", "", page(openAPIRef("PresentedQuestion")), "Presented-question history; student DTO excludes all voting rounds")
 	add("get", "/v1/exams/{exam}/attempts/{attempt}/questions/{presented}/rounds", "", page(openAPIRef("Round")), "Voting rounds. Open foreign votes are omitted for examiners; students have no access.")
 	for _, operation := range []struct{ name, input string }{{"ready", "ReadyCommand"}, {"start", "StartCommand"}, {"vote", "VoteCommand"}, {"next-question", "QuestionTransition"}, {"replace-question", "QuestionTransition"}} {
@@ -367,7 +392,7 @@ func examsOpenAPI() map[string]any {
 			if strings.HasSuffix(path, "/parts") || strings.HasSuffix(path, "/questions") || strings.HasSuffix(path, "/training") {
 				params = append(params, map[string]any{"name": "part_id", "in": "query", "schema": id()})
 			}
-			if path == "/v1/exams" || path == "/v1/exams/student-results" || strings.HasSuffix(path, "/training") || strings.HasSuffix(path, "/parts") || strings.HasSuffix(path, "/questions") || strings.HasSuffix(path, "/commissions") || strings.HasSuffix(path, "/assignments") || strings.HasSuffix(path, "/privileges") || strings.HasSuffix(path, "/attempts") || strings.HasSuffix(path, "/results") || strings.HasSuffix(path, "/protocol") || strings.HasSuffix(path, "/rounds") || strings.HasSuffix(path, "/{session}") {
+			if path == "/v1/exams" || path == "/v1/exams/student-results" || strings.HasSuffix(path, "/training") || strings.HasSuffix(path, "/parts") || strings.HasSuffix(path, "/questions") || strings.HasSuffix(path, "/commissions") || strings.HasSuffix(path, "/assignments") || strings.HasSuffix(path, "/privileges") || strings.HasSuffix(path, "/attempts") || strings.HasSuffix(path, "/results") || strings.HasSuffix(path, "/protocol") || strings.HasSuffix(path, "/rounds") || strings.HasSuffix(path, "/appeals") || strings.HasSuffix(path, "/{session}") {
 				params = append(params, map[string]any{"name": "limit", "in": "query", "schema": map[string]any{"type": "integer", "minimum": 1, "maximum": 200}}, map[string]any{"name": "offset", "in": "query", "schema": rev()}, map[string]any{"name": "q", "in": "query", "schema": str()})
 			}
 			if path == "/v1/exams" || path == "/v1/exams/student-results" {

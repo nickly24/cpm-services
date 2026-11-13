@@ -28,6 +28,13 @@ func catalogProjection() string {
 	return "JSON_OBJECT(" + strings.Join(pairs, ",") + ")"
 }
 func listCatalog(ctx context.Context, db *sql.DB, a Actor, p Params) ([]catalogRecord, error) {
+	// A cutover must belong to one side of this read. Autocommit reads could
+	// include the same exam first from LEGACY and then again from V2.
+	tx, err := db.BeginTx(ctx, &sql.TxOptions{ReadOnly: true, Isolation: sql.LevelRepeatableRead})
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
 	path := fmt.Sprintf("$.divisions.\"%d\"", p.DivisionID)
 	// Identifiers come only from parsed integer identity/context fields.
 	assigned := "0"
@@ -35,7 +42,14 @@ func listCatalog(ctx context.Context, db *sql.DB, a Actor, p Params) ([]catalogR
 		assigned = fmt.Sprintf(`(SELECT COUNT(*) FROM JSON_TABLE(JSON_EXTRACT(document,'%s.assignments'),'$[*]' COLUMNS(members JSON PATH '$.members')) aa WHERE JSON_CONTAINS(JSON_EXTRACT(aa.members,'$[*].account_id'),CAST(%d AS JSON)))`, path, a.AccountID)
 	}
 	query := `SELECT ` + catalogProjection() + `,JSON_KEYS(JSON_EXTRACT(document,'$.divisions')),JSON_OBJECT('date',JSON_EXTRACT(document,'` + path + `.date'),'revision',JSON_EXTRACT(document,'` + path + `.revision'),'config',JSON_EXTRACT(document,'` + path + `.config'),'training_enabled',JSON_EXTRACT(document,'` + path + `.training_enabled')),COALESCE(JSON_LENGTH(JSON_EXTRACT(document,'$.parts')),0),COALESCE(JSON_LENGTH(JSON_EXTRACT(document,'$.questions')),0),` + assigned + ` FROM exams_catalog_v1 WHERE organization_id=?`
-	rows, err := db.QueryContext(ctx, query, a.OrganizationID)
+	available, err := v2SchemaAvailable(ctx, tx, a.OrganizationID)
+	if err != nil {
+		return nil, err
+	}
+	if available {
+		query += " AND NOT EXISTS (SELECT 1 FROM exam_storage_routes_v2 r WHERE r.organization_id=exams_catalog_v1.organization_id AND r.exam_id=exams_catalog_v1.id AND r.active_storage='V2')"
+	}
+	rows, err := tx.QueryContext(ctx, query, a.OrganizationID)
 	if err != nil {
 		return nil, err
 	}
@@ -74,11 +88,27 @@ func listCatalog(ctx context.Context, db *sql.DB, a Actor, p Params) ([]catalogR
 		record.Exam = e
 		out = append(out, record)
 	}
-	return out, rows.Err()
+	if err = rows.Err(); err != nil {
+		return nil, err
+	}
+	rows.Close()
+	if available {
+		extra, er := listV2Catalog(ctx, tx, a, p)
+		if er != nil {
+			return nil, er
+		}
+		out = append(out, extra...)
+	}
+	return out, nil
 }
 
 // Training reads need the live bank and one division, never stored attempts.
 func loadTrainingBank(ctx context.Context, db *sql.DB, org, id, division int64) (*Exam, error) {
+	if mode, er := V2ReadStorage(ctx, db, org, id); er != nil {
+		return nil, er
+	} else if mode == "V2" {
+		return v2Load(ctx, db, org, id, v2LoadProfile{Division: division, Bank: true})
+	}
 	path := fmt.Sprintf("$.divisions.\"%d\"", division)
 	query := `SELECT JSON_SET(` + catalogProjection() + `,'$.parts',JSON_EXTRACT(document,'$.parts'),'$.questions',JSON_EXTRACT(document,'$.questions'),'$.divisions',IF(JSON_CONTAINS_PATH(document,'one',?),JSON_OBJECT(?,JSON_OBJECT('division_id',?,'revision',JSON_EXTRACT(document,'` + path + `.revision'),'date',JSON_EXTRACT(document,'` + path + `.date'),'config',JSON_EXTRACT(document,'` + path + `.config'),'training_enabled',JSON_EXTRACT(document,'` + path + `.training_enabled'))),JSON_OBJECT())) FROM exams_catalog_v1 WHERE organization_id=? AND id=?`
 	var raw []byte
@@ -95,7 +125,12 @@ func loadTrainingBank(ctx context.Context, db *sql.DB, org, id, division int64) 
 	return e, nil
 }
 
-func loadExamMetadata(ctx context.Context, db *sql.DB, org, id int64) (*Exam, error) {
+func loadExamMetadata(ctx context.Context, db V2Querier, org, id int64) (*Exam, error) {
+	if mode, er := V2ReadStorage(ctx, db, org, id); er != nil {
+		return nil, er
+	} else if mode == "V2" {
+		return v2Load(ctx, db, org, id, v2LoadProfile{})
+	}
 	var raw, keys []byte
 	err := db.QueryRowContext(ctx, `SELECT `+catalogProjection()+`,JSON_KEYS(JSON_EXTRACT(document,'$.divisions')) FROM exams_catalog_v1 WHERE organization_id=? AND id=?`, org, id).Scan(&raw, &keys)
 	if err != nil {

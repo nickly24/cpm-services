@@ -75,6 +75,9 @@ func (d *Dependencies) call(r *http.Request, method, path string, input, out any
 	return nil
 }
 func (d *Dependencies) Identify(r *http.Request) (Actor, error) {
+	if actor, handled, err := d.gatewayActor(r); handled {
+		return actor, err
+	}
 	var out struct {
 		Status bool  `json:"status"`
 		Active bool  `json:"active"`
