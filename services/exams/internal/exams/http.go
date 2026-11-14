@@ -17,12 +17,14 @@ import (
 )
 
 type Server struct {
-	NewExamStorageV2 bool
-	v2Allocator      v2Allocator
-	DB               *sql.DB
-	Deps             IdentityProvider
-	InternalKey      string
-	OperationKey     string
+	NewExamStorageV2  bool
+	v2Allocator       v2Allocator
+	v2VoteDefinitions v2DefinitionMetadataCache
+	attemptChanges    attemptChangeHub
+	DB                *sql.DB
+	Deps              IdentityProvider
+	InternalKey       string
+	OperationKey      string
 }
 type mutation func(*sql.Tx, *Exam) (any, error)
 
@@ -144,7 +146,7 @@ func params(r *http.Request, a Actor) (Params, error) {
 		if len(values) != 1 {
 			return p, Bad("duplicate_query_parameter")
 		}
-		if !oneOf(key, "limit", "offset", "q", "type", "direction_id", "scope", "sort", "expected_revision", "part_id", "assignment_id", "student_account_id", "status", "through_sequence_no", "through_round_no", "preview", "date_from", "date_to", "from_date", "to_date", "as_of", "include_readiness", "attempt_no", "grade", "has_appeal", "completed_only", "summary", "batch_index", "only_errors", "training", "batch_size") {
+		if !oneOf(key, "limit", "offset", "q", "type", "direction_id", "scope", "sort", "expected_revision", "part_id", "assignment_id", "student_account_id", "status", "through_sequence_no", "through_round_no", "preview", "date_from", "date_to", "from_date", "to_date", "as_of", "include_readiness", "attempt_no", "grade", "has_appeal", "completed_only", "summary", "batch_index", "only_errors", "training", "batch_size", "since_state_version", "since_ov_revision", "since_workspace_revision") {
 			return p, Bad("unknown_query_parameter")
 		}
 		p.Query[key] = values[0]
@@ -465,6 +467,7 @@ func (s *Server) operation(w http.ResponseWriter, r *http.Request, op string) {
 		failure(w, err)
 		return
 	}
+	s.attemptChanges.notify(attemptChangeKey{org: a.OrganizationID, exam: id})
 	respond(w, code, result)
 }
 func confirmation(e *Exam, student int64) string {

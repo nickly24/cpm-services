@@ -1,6 +1,7 @@
 package bff
 
 import (
+	"context"
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/base64"
@@ -18,6 +19,8 @@ import (
 func TestExamsGatewayV2CoversJSONMultipartAndTemplateWithOneEntryAuth(t *testing.T) {
 	key := strings.Repeat("synthetic-exams-key", 3)
 	var authCalls, ownerCalls atomic.Int64
+	waiting := make(chan struct{})
+	release := make(chan struct{})
 	auth := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		user := map[string]any{"id": 99, "account_id": 12, "organization_id": 7, "division_id": 10, "division_ids": []int64{10}, "role": "staff_admin", "permissions": map[string]any{"exams": map[string]bool{"view": true, "edit": true}, "upload": map[string]bool{"view": true, "edit": true}}}
 		if r.URL.Path == "/v1/auth/login" {
@@ -68,6 +71,15 @@ func TestExamsGatewayV2CoversJSONMultipartAndTemplateWithOneEntryAuth(t *testing
 				t.Error("unbound header", b.name)
 			}
 		}
+		if strings.HasSuffix(r.URL.Path, "/state") && r.URL.Query().Get("since_state_version") == "4" {
+			if q := r.URL.Query(); q.Get("since_state_version") != "4" || q.Get("since_ov_revision") != "0" || q.Get("since_workspace_revision") != "1/2/3" {
+				t.Errorf("long poll cursor changed: %v", q)
+			}
+		}
+		if r.URL.Query().Get("since_state_version") == "5" {
+			close(waiting)
+			<-release
+		}
 		if strings.HasSuffix(r.URL.Path, "/template") {
 			w.Header().Set("Content-Type", xlsxType)
 			io.WriteString(w, "PK\x03\x04synthetic-template")
@@ -116,6 +128,7 @@ func TestExamsGatewayV2CoversJSONMultipartAndTemplateWithOneEntryAuth(t *testing
 		{"POST", "/bff/exams/42/imports/questions", "--synthetic\r\nraw bytes\r\n--synthetic--\r\n", "multipart/form-data; boundary=synthetic"},
 		{"GET", "/bff/exams/42/imports/questions/template", "", ""},
 		{"GET", "/bff/exams/42/attempts/99/state", "", ""},
+		{"GET", "/bff/exams/42/attempts/99/state?since_state_version=4&since_ov_revision=0&since_workspace_revision=1%2F2%2F3", "", ""},
 		{"GET", "/bff/exams/42/attempts/99/workspace", "", ""},
 	}
 	for i, tc := range cases {
@@ -124,6 +137,41 @@ func TestExamsGatewayV2CoversJSONMultipartAndTemplateWithOneEntryAuth(t *testing
 			t.Fatalf("%s: %d %s auth=%d owner=%d", tc.path, w.Code, w.Body.String(), authCalls.Load(), ownerCalls.Load())
 		}
 	}
+	// A parked read must neither delay a context switch nor deliver its response
+	// after the switch. Use the session store directly to simulate the switch.
+	done := make(chan *httptest.ResponseRecorder, 1)
+	go func() {
+		done <- call("GET", "/bff/exams/42/attempts/99/state?since_state_version=5&since_ov_revision=0", "", "", identity.Revision, cookie)
+	}()
+	defer close(release)
+	select {
+	case <-waiting:
+	case <-time.After(time.Second):
+		t.Fatal("wait did not reach Exams")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+	defer cancel()
+	lease, err := s.store.Acquire(ctx, cookie.Value, true)
+	if err != nil {
+		t.Fatal("parked state held session lease", err)
+	}
+	lease.value.revision = "switched-context"
+	err = lease.save(ctx, lease.value)
+	lease.Release()
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Unpark the upstream call after the session switch.
+	release <- struct{}{}
+	select {
+	case result := <-done:
+		if result.Code != 409 || !strings.Contains(result.Body.String(), "context_changed") {
+			t.Fatal(result.Code, result.Body.String())
+		}
+	case <-time.After(time.Second):
+		t.Fatal("parked read did not finish")
+	}
+
 }
 
 func TestExamsGatewayCannotSignWithoutLiveIdentityOrAmbiguousHeaders(t *testing.T) {

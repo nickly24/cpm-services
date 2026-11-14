@@ -54,6 +54,7 @@ func (s *Server) contentV2(w http.ResponseWriter, r *http.Request, op string, a 
 	if err != nil {
 		failure(w, err)
 	} else {
+		s.attemptChanges.notify(attemptChangeKey{org: a.OrganizationID, exam: id})
 		respond(w, code, out)
 	}
 	return true

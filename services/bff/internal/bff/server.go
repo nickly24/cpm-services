@@ -620,7 +620,29 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		confirmation = r.Header.Get("X-Exam-Confirmation")
 	}
+	// A waiting read may outlive a cabinet switch or logout. Release its reader
+	// lease while parked, then take it again to fence delivery of the old data.
+	examWait := publicExam && r.Method == http.MethodGet &&
+		examsAttemptState.MatchString(tail) && query.Has("since_state_version")
+	if examWait {
+		lease.Release()
+	}
 	code, data, retryAfter = s.callResponse(ctx, base, r.Method, up, v.identity.Access, body, rid, r.Header.Get("Idempotency-Key"), contentType, confirmation)
+	if examWait && code < 300 {
+		lease, err = s.store.Acquire(ctx, id, false)
+		if errors.Is(err, errSessionMissing) {
+			failure(w, 401, "session_expired")
+			return
+		}
+		if err != nil {
+			sessionFailure(w, err)
+			return
+		}
+		if lease.value.revision != v.revision {
+			failure(w, 409, "context_changed")
+			return
+		}
+	}
 	if strings.HasPrefix(path, "tests/") && code < 300 {
 		data = testsBrowserLinks(data)
 	}

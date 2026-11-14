@@ -9,17 +9,30 @@ import (
 // v2ThinAttempt never loads a bank, protocol, votes, other pupils, or appeals.
 // It is sufficient for access checks and the frequently polled state digest.
 func v2ThinAttempt(ctx context.Context, q V2Querier, org, id, division, attempt int64, state bool) (*Exam, error) {
+	return v2ReadAttempt(ctx, q, org, id, division, attempt, state, nil)
+}
+
+// A mutation locks only the attempt row, even though it also reads metadata.
+func v2ReadAttempt(ctx context.Context, q V2Querier, org, id, division, attempt int64, state bool, position *int) (*Exam, error) {
 	columns := "h.data,p.data,a.data,a.ov_revision"
 	if !state {
 		columns += ",a.ov_status,a.ov_comment"
 	}
-	row := q.QueryRowContext(ctx, "SELECT "+columns+" FROM exam_attempts_v2 a JOIN exam_headers_v2 h ON h.organization_id=a.organization_id AND h.exam_id=a.exam_id JOIN exam_placements_v2 p ON p.organization_id=a.organization_id AND p.exam_id=a.exam_id AND p.division_id=a.division_id WHERE a.organization_id=? AND a.exam_id=? AND a.division_id=? AND a.id=?", org, id, division, attempt)
+	lock := ""
+	if position != nil {
+		columns += ",a.position_no"
+		lock = " FOR UPDATE OF a"
+	}
+	row := q.QueryRowContext(ctx, "SELECT "+columns+" FROM exam_attempts_v2 a JOIN exam_headers_v2 h ON h.organization_id=a.organization_id AND h.exam_id=a.exam_id JOIN exam_placements_v2 p ON p.organization_id=a.organization_id AND p.exam_id=a.exam_id AND p.division_id=a.division_id WHERE a.organization_id=? AND a.exam_id=? AND a.division_id=? AND a.id=?"+lock, org, id, division, attempt)
 	var hm, dm, am []byte
 	var rev int64
 	var ov, comment sql.NullString
 	dest := []any{&hm, &dm, &am, &rev}
 	if !state {
 		dest = append(dest, &ov, &comment)
+	}
+	if position != nil {
+		dest = append(dest, position)
 	}
 	if err := row.Scan(dest...); err != nil {
 		if err == sql.ErrNoRows {
@@ -74,21 +87,22 @@ func v2ThinAttempt(ctx context.Context, q V2Querier, org, id, division, attempt 
 	e.Divisions = map[int64]*Division{division: d}
 	if state {
 		var presented int64
-		err = q.QueryRowContext(ctx, "SELECT id FROM exam_presented_questions_v2 WHERE organization_id=? AND exam_id=? AND division_id=? AND attempt_id=? ORDER BY sequence_no DESC LIMIT 1", org, id, division, attempt).Scan(&presented)
+		var round sql.NullInt64
+		err = q.QueryRowContext(ctx, `SELECT p.id, (SELECT r.id FROM exam_rounds_v2 r
+			WHERE r.organization_id=p.organization_id AND r.exam_id=p.exam_id AND r.division_id=p.division_id
+			  AND r.attempt_id=p.attempt_id AND r.presented_id=p.id ORDER BY r.round_no DESC LIMIT 1)
+			FROM exam_presented_questions_v2 p
+			WHERE p.organization_id=? AND p.exam_id=? AND p.division_id=? AND p.attempt_id=?
+			ORDER BY p.sequence_no DESC LIMIT 1`, org, id, division, attempt).Scan(&presented, &round)
 		if err != nil && err != sql.ErrNoRows {
 			return nil, err
 		}
 		if err == nil {
-			p := Presented{ID: presented}
-			var rd int64
-			err = q.QueryRowContext(ctx, "SELECT id FROM exam_rounds_v2 WHERE organization_id=? AND exam_id=? AND division_id=? AND attempt_id=? AND presented_id=? ORDER BY round_no DESC LIMIT 1", org, id, division, attempt, presented).Scan(&rd)
-			if err != nil && err != sql.ErrNoRows {
-				return nil, err
+			current := Presented{ID: presented}
+			if round.Valid {
+				current.Rounds = []Round{{ID: round.Int64}}
 			}
-			if err == nil {
-				p.Rounds = []Round{{ID: rd}}
-			}
-			d.Attempts[0].Presented = []Presented{p}
+			d.Attempts[0].Presented = []Presented{current}
 		}
 	}
 	return e, nil
@@ -168,21 +182,8 @@ func v2Workspace(ctx context.Context, q V2Querier, org, id, division, attempt in
 		v2RestoreAttemptConfig(at, def.Config)
 		at.Parts = def.Parts
 	}
-	rows, err := v2Read(ctx, q, "exam_attempt_part_progress_v2", org, id, " AND division_id=? AND attempt_id=?", []any{division, attempt}, "")
-	if err != nil {
+	if err := v2ReadProgress(ctx, q, org, id, division, attempt, at); err != nil {
 		return nil, err
-	}
-	for _, r := range rows {
-		var p v2Progress
-		if err = v2Unmarshal(r.Data, &p); err != nil {
-			return nil, err
-		}
-		if p.Progress != nil {
-			at.Progress[r.num("part_id")] = *p.Progress
-		}
-		if p.Cycle != nil {
-			at.Cycles[r.num("part_id")] = *p.Cycle
-		}
 	}
 	var raw []byte
 	err = q.QueryRowContext(ctx, "SELECT data FROM exam_attempt_results_v2 WHERE organization_id=? AND exam_id=? AND division_id=? AND attempt_id=?", org, id, division, attempt).Scan(&raw)
@@ -296,4 +297,24 @@ func v2Workspace(ctx context.Context, q V2Querier, org, id, division, attempt in
 		d.Attempts = append(d.Attempts, other)
 	}
 	return e, nil
+}
+
+func v2ReadProgress(ctx context.Context, q V2Querier, org, id, division, attempt int64, at *Attempt) error {
+	rows, err := v2Read(ctx, q, "exam_attempt_part_progress_v2", org, id, " AND division_id=? AND attempt_id=?", []any{division, attempt}, "")
+	if err != nil {
+		return err
+	}
+	for _, r := range rows {
+		var p v2Progress
+		if err = v2Unmarshal(r.Data, &p); err != nil {
+			return err
+		}
+		if p.Progress != nil {
+			at.Progress[r.num("part_id")] = *p.Progress
+		}
+		if p.Cycle != nil {
+			at.Cycles[r.num("part_id")] = *p.Cycle
+		}
+	}
+	return nil
 }

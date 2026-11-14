@@ -67,23 +67,20 @@ func (s *Server) operationV2(w http.ResponseWriter, r *http.Request, op string, 
 	if !v2HotOperation(op) && !v2AttemptRead(op) {
 		return false
 	}
-	mode, err := V2StorageMode(r.Context(), s.DB, a.OrganizationID, id)
+	mut := r.Method != "GET"
+	readMode := V2ReadStorage
+	if mut {
+		readMode = V2StorageMode
+	}
+	mode, err := readMode(r.Context(), s.DB, a.OrganizationID, id)
 	if err != nil {
 		failure(w, err)
 		return true
 	}
-	mut := r.Method != "GET"
 	if mut && mode != "V2" && mode != "LEGACY" {
 		w.Header().Set("Retry-After", "2")
 		failure(w, &APIError{503, "exam_migrating"})
 		return true
-	}
-	if !mut {
-		mode, err = V2ReadStorage(r.Context(), s.DB, a.OrganizationID, id)
-		if err != nil {
-			failure(w, err)
-			return true
-		}
 	}
 	if mode != "V2" {
 		return false
@@ -91,6 +88,10 @@ func (s *Server) operationV2(w http.ResponseWriter, r *http.Request, op string, 
 	profile := v2LoadProfile{Division: p.DivisionID, Student: p.StudentID, Attempt: p.AttemptID, Assignment: p.AssignmentID, Assignments: true, Attempts: true, Live: op != "protocol" && op != "rounds", IndexBank: op == "start", CountBank: op != "start", LatestAppeal: v2HotOperation(op)}
 	if p.DivisionID < 1 {
 		failure(w, Bad("division_context_required"))
+		return true
+	}
+	if !mut && op == "state" {
+		s.v2AttemptState(w, r, a, id, p)
 		return true
 	}
 	if !mut {
@@ -101,9 +102,7 @@ func (s *Server) operationV2(w http.ResponseWriter, r *http.Request, op string, 
 		}
 		defer tx.Rollback()
 		var e *Exam
-		if op == "state" {
-			e, er = v2ThinAttempt(r.Context(), tx, a.OrganizationID, id, p.DivisionID, p.AttemptID, true)
-		} else if op == "workspace" || op == "attempt" {
+		if op == "workspace" || op == "attempt" {
 			e, er = v2Workspace(r.Context(), tx, a.OrganizationID, id, p.DivisionID, p.AttemptID)
 			// The old attempt endpoint retains its embedded appeal history for
 			// compatibility; its bank and protocol still use the bounded reader.
@@ -185,6 +184,15 @@ func (s *Server) operationV2(w http.ResponseWriter, r *http.Request, op string, 
 		failure(w, Bad("idempotency_key_required"))
 		return true
 	}
+	if op == "vote" {
+		at := &initial.Divisions[p.DivisionID].Attempts[0]
+		if at.Status == "in_progress" && at.DefinitionKey != "" {
+			if _, err = s.v2VoteDefinitions.load(r.Context(), s.DB, a.OrganizationID, id, at.DefinitionKey); err != nil {
+				failure(w, err)
+				return true
+			}
+		}
+	}
 	next := int64(0)
 	if oneOf(op, "ensure", "start", "vote", "next-question", "replace-question") {
 		next, err = s.v2Reserve(r.Context(), a.OrganizationID, id)
@@ -234,7 +242,10 @@ func (s *Server) v2AttemptCommand(r *http.Request, a Actor, p Params, id int64, 
 		return nil, 0, &APIError{410, "idempotency_expired"}
 	}
 	position := 0
-	if op == "ensure" {
+	var e *Exam
+	if op == "vote" {
+		e, err = v2ReadAttempt(ctx, tx, a.OrganizationID, id, p.DivisionID, p.AttemptID, false, &position)
+	} else if op == "ensure" {
 		var aid int64
 		err = tx.QueryRowContext(ctx, "SELECT id FROM exam_assignments_v2 WHERE organization_id=? AND exam_id=? AND division_id=? AND id=? FOR UPDATE", a.OrganizationID, id, p.DivisionID, p.AssignmentID).Scan(&aid)
 	} else {
@@ -252,8 +263,33 @@ func (s *Server) v2AttemptCommand(r *http.Request, a Actor, p Params, id int64, 
 			return nil, 0, err
 		}
 	}
-	var e *Exam
-	if op == "ov" {
+	if op == "vote" {
+		if err = v2Access(e, a, op, p, true); err != nil {
+			return nil, 0, err
+		}
+		if len(response) > 0 {
+			out, er := decodeStoredValue(response)
+			return out, code, er
+		}
+		at := &e.Divisions[p.DivisionID].Attempts[0]
+		if at.Status == "in_progress" && at.DefinitionKey != "" {
+			def, er := s.v2VoteDefinitions.load(ctx, tx, a.OrganizationID, id, at.DefinitionKey)
+			if er != nil {
+				return nil, 0, er
+			}
+			v2RestoreAttemptConfig(at, def.Config)
+			at.Parts = def.Parts
+			if err = v2ReadProgress(ctx, tx, a.OrganizationID, id, p.DivisionID, p.AttemptID, at); err != nil {
+				return nil, 0, err
+			}
+			if err = v2ReadCurrentQuestion(ctx, tx, a.OrganizationID, id, p.DivisionID, p.AttemptID, at); err != nil {
+				return nil, 0, err
+			}
+		}
+		if err = v2LoadVoteFinish(ctx, tx, e, e.Divisions[p.DivisionID], at, raw); err != nil {
+			return nil, 0, err
+		}
+	} else if op == "ov" {
 		e, err = v2Workspace(ctx, tx, a.OrganizationID, id, p.DivisionID, p.AttemptID)
 	} else {
 		e, err = v2Load(ctx, tx, a.OrganizationID, id, profile)
@@ -294,6 +330,7 @@ func (s *Server) v2AttemptCommand(r *http.Request, a Actor, p Params, id int64, 
 		}
 	}
 	e.NextID = next
+	divisionRevision := d.Revision
 	p.Now = time.Now().UTC()
 	out, err := command(e, a, op, p, raw)
 	if err != nil {
@@ -322,7 +359,7 @@ func (s *Server) v2AttemptCommand(r *http.Request, a Actor, p Params, id int64, 
 			return nil, 0, unprocessable("question_pool_exhausted")
 		}
 	}
-	if q := currentQuestion(at); q != nil && at.DefinitionKey != "" {
+	if q := currentQuestion(at); q != nil && at.DefinitionKey != "" && (op != "vote" || out.(map[string]any)["outcome"] == "next_extra") {
 		var data []byte
 		if err = tx.QueryRowContext(ctx, "SELECT data FROM exam_definition_questions_v2 WHERE organization_id=? AND exam_id=? AND definition_key=? AND id=?", a.OrganizationID, id, at.DefinitionKey, q.Question.ID).Scan(&data); err != nil {
 			return nil, 0, err
@@ -340,7 +377,7 @@ func (s *Server) v2AttemptCommand(r *http.Request, a Actor, p Params, id int64, 
 	}
 	m, ok := out.(map[string]any)
 	if ok {
-		m["attempt"] = attemptDTO(e, d, at, a, p)
+		d.Revision = divisionRevision
 		if changed, _ := m["rating_changed"].(bool); changed {
 			if err = v2AdvanceResultSource(ctx, tx, e, d); err != nil {
 				return nil, 0, err
@@ -349,6 +386,7 @@ func (s *Server) v2AttemptCommand(r *http.Request, a Actor, p Params, id int64, 
 				return nil, 0, err
 			}
 		}
+		m["attempt"] = attemptDTO(e, d, at, a, p)
 	}
 	encoded, err := json.Marshal(out)
 	if err != nil {
@@ -359,6 +397,9 @@ func (s *Server) v2AttemptCommand(r *http.Request, a Actor, p Params, id int64, 
 	}
 	if err = tx.Commit(); err != nil {
 		return nil, 0, err
+	}
+	if p.AttemptID > 0 {
+		s.attemptChanges.notify(attemptChangeKey{a.OrganizationID, id, p.DivisionID, p.AttemptID})
 	}
 	return out, 200, nil
 }
@@ -387,6 +428,7 @@ func v2AdvanceResultSource(ctx context.Context, tx *sql.Tx, e *Exam, d *Division
 	}
 	dm.Revision++
 	dm.RatingRevision++
+	d.Revision = dm.Revision
 	d.RatingRevision = dm.RatingRevision
 	if err := rows.put("exam_placements_v2", []any{e.OrganizationID, e.ID, d.ID}, []any{definition}, dm); err != nil {
 		return err

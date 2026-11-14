@@ -76834,7 +76834,7 @@
     },
     "/bff/exams/{exam}/attempts/{attempt}/state": {
       "get": {
-        "description": "Small authorized state digest containing revisions and current question/round IDs, without question text or comments. JSON HTTP 200.",
+        "description": "Small authorized state digest. V2 can wait up to 16 seconds when the supplied revisions still match.",
         "operationId": "get_v1_exams_exam_attempts_attempt_state",
         "parameters": [
           {
@@ -76867,6 +76867,29 @@
             "name": "X-CPM-Context",
             "in": "header",
             "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "since_state_version",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "since_ov_revision",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "since_workspace_revision",
+            "in": "query",
             "schema": {
               "type": "string"
             }
@@ -83867,6 +83890,9 @@
           },
           "exam_name": {
             "type": "string"
+          },
+          "long_poll": {
+            "type": "boolean"
           },
           "id": {
             "minimum": 1,

@@ -228,7 +228,7 @@ func examsOpenAPI() map[string]any {
 	properties("PresentedQuestion")["last_completed_round"] = map[string]any{"anyOf": []any{openAPIRef("Round"), map[string]any{"type": "null"}}}
 	properties("PresentedQuestion")["completed_rounds_count"] = rev()
 	schemas["OVCommand"] = openAPIObject(map[string]any{"expected_ov_revision": rev(), "ov_status": ovStatus, "ov_comment": ovComment}, "expected_ov_revision", "ov_status", "ov_comment")
-	schemas["AttemptState"] = openAPIObject(map[string]any{"workspace_revision": str(), "id": id(), "exam_id": id(), "exam_name": str(), "state_version": id(), "result_version": id(), "ov_revision": rev(), "status": str(), "phase": str(), "server_now": at, "current_presented_id": map[string]any{"type": []string{"integer", "null"}}, "current_round_id": map[string]any{"type": []string{"integer", "null"}}, "permissions": openAPIObject(map[string]any{"can_edit_ov": boolean()}, "can_edit_ov")}, "id", "exam_id", "state_version", "ov_revision", "status", "phase", "server_now")
+	schemas["AttemptState"] = openAPIObject(map[string]any{"long_poll": boolean(), "workspace_revision": str(), "id": id(), "exam_id": id(), "exam_name": str(), "state_version": id(), "result_version": id(), "ov_revision": rev(), "status": str(), "phase": str(), "server_now": at, "current_presented_id": map[string]any{"type": []string{"integer", "null"}}, "current_round_id": map[string]any{"type": []string{"integer", "null"}}, "permissions": openAPIObject(map[string]any{"can_edit_ov": boolean()}, "can_edit_ov")}, "id", "exam_id", "state_version", "ov_revision", "status", "phase", "server_now")
 	paths := map[string]any{}
 	add := func(method, path, input string, output any, description string) {
 		params := []any{}
@@ -322,7 +322,7 @@ func examsOpenAPI() map[string]any {
 	add("get", "/v1/exams/{exam}/attempts/{attempt}", "", map[string]any{"oneOf": []any{openAPIRef("Attempt"), openAPIRef("Result")}}, "Role-specific attempt; students receive only their completed result")
 	add("get", "/v1/exams/{exam}/attempts/{attempt}/appeals", "", page(openAPIRef("Appeal")), "Paged appeal history visible to administrators with Exams view")
 	add("get", "/v1/exams/{exam}/attempts/{attempt}/workspace", "", openAPIRef("Attempt"), "One role-scoped attempt workspace with exam name and bounded round preview")
-	add("get", "/v1/exams/{exam}/attempts/{attempt}/state", "", openAPIRef("AttemptState"), "Small authorized state digest without questions or comments")
+	add("get", "/v1/exams/{exam}/attempts/{attempt}/state", "", openAPIRef("AttemptState"), "Small authorized state digest. V2 can wait up to 16 seconds when the supplied revisions still match.")
 	add("post", "/v1/exams/{exam}/attempts/{attempt}/ov", "OVCommand", openAPIRef("LifecycleResponse"), "Assigned examiner or editing administrator records nullable OV with independent optimistic revision; no score/source change")
 	add("get", "/v1/exams/{exam}/attempts/{attempt}/protocol", "", page(openAPIRef("PresentedQuestion")), "Presented-question history; student DTO excludes all voting rounds")
 	add("get", "/v1/exams/{exam}/attempts/{attempt}/questions/{presented}/rounds", "", page(openAPIRef("Round")), "Voting rounds. Open foreign votes are omitted for examiners; students have no access.")
@@ -389,6 +389,12 @@ func examsOpenAPI() map[string]any {
 			}
 			op := raw.(map[string]any)
 			params := op["parameters"].([]any)
+			if strings.HasSuffix(path, "/attempts/{attempt}/state") {
+				params = append(params,
+					map[string]any{"name": "since_state_version", "in": "query", "schema": id()},
+					map[string]any{"name": "since_ov_revision", "in": "query", "schema": rev()},
+					map[string]any{"name": "since_workspace_revision", "in": "query", "schema": str()})
+			}
 			if strings.HasSuffix(path, "/parts") || strings.HasSuffix(path, "/questions") || strings.HasSuffix(path, "/training") {
 				params = append(params, map[string]any{"name": "part_id", "in": "query", "schema": id()})
 			}

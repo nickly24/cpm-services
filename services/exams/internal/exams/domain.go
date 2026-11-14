@@ -1226,6 +1226,23 @@ func finishOrExtra(e *Exam, at *Attempt, consensus int, p Params) (map[string]an
 	at.CompletedAt = &timestamp
 	return map[string]any{"outcome": "completed", "attempt_id": at.ID}, nil
 }
+
+type voteInput struct {
+	PresentedID *int64        `json:"presented_question_id"`
+	RoundID     *int64        `json:"round_id"`
+	Value       *numericInput `json:"value"`
+}
+
+func parseVote(input []byte, in *voteInput) (int, error) {
+	if err := strict(input, in); err != nil {
+		return 0, err
+	}
+	if in.PresentedID == nil || in.RoundID == nil || in.Value == nil {
+		return 0, Bad("vote_fields_required")
+	}
+	return voteHalf(in.Value.Number)
+}
+
 func lifecycleCommand(e *Exam, d *Division, a Actor, op string, p Params, input json.RawMessage) (any, error) {
 	if a.Role != "examinator" {
 		return nil, Denied
@@ -1352,18 +1369,8 @@ func lifecycleCommand(e *Exam, d *Division, a Actor, op string, p Params, input 
 		outcome = "started"
 		extra["presented_question_id"] = id
 	case "vote":
-		var in struct {
-			PresentedID *int64        `json:"presented_question_id"`
-			RoundID     *int64        `json:"round_id"`
-			Value       *numericInput `json:"value"`
-		}
-		if err := strict(input, &in); err != nil {
-			return nil, err
-		}
-		if in.PresentedID == nil || in.RoundID == nil || in.Value == nil {
-			return nil, Bad("vote_fields_required")
-		}
-		value, err := voteHalf(in.Value.Number)
+		var in voteInput
+		value, err := parseVote(input, &in)
 		if err != nil {
 			return nil, err
 		}
