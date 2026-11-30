@@ -97,6 +97,7 @@ type AttemptView struct {
 	ServerTime time.Time         `json:"server_time"`
 }
 type SubmissionView struct {
+	IssuedQuestionCount int            `json:"issued_question_count"`
 	AttemptID           bson.ObjectID  `json:"attempt_id"`
 	SubmissionID        *bson.ObjectID `json:"submission_id"`
 	OrganizationID      int64          `json:"organization_id"`
@@ -126,7 +127,7 @@ func submissionView(a Attempt) SubmissionView {
 	if a.SubmissionID != nil {
 		url = "/v1/tests/submissions/" + a.SubmissionID.Hex()
 	}
-	return SubmissionView{a.ID, a.SubmissionID, a.OrganizationID, a.DivisionID, a.AccountID, a.TestID, a.VersionID, a.Status, a.CalculationStatus, a.CalculationRevision, a.AcceptedAt, a.Result, url, a.Revision, a.GradingVersionID, a.CalculatedAt, a.CalculationError}
+	return SubmissionView{len(a.QuestionOrder), a.ID, a.SubmissionID, a.OrganizationID, a.DivisionID, a.AccountID, a.TestID, a.VersionID, a.Status, a.CalculationStatus, a.CalculationRevision, a.AcceptedAt, a.Result, url, a.Revision, a.GradingVersionID, a.CalculatedAt, a.CalculationError}
 }
 func (s *Store) Attempts() *mongo.Collection {
 	return s.Collection.Database().Collection(AttemptsCollection)
@@ -205,19 +206,46 @@ func (s *Server) loadAttempt(r *http.Request, actor Actor) (Attempt, error) {
 	}
 	return a, nil
 }
+
+// The issued order belongs to the attempt and can be smaller than its pinned bank.
+func selectedQuestions[T any](bank []T, order []int64, idOf func(T) int64) ([]T, error) {
+	positions := make(map[int64]int, len(order))
+	for i, id := range order {
+		positions[id] = i
+	}
+	if len(positions) != len(order) {
+		return nil, conflict("invalid_question_order")
+	}
+	selected := make([]T, len(order))
+	for _, q := range bank {
+		id := idOf(q)
+		if index, ok := positions[id]; ok {
+			selected[index] = q
+			delete(positions, id)
+		}
+	}
+	if len(positions) > 0 {
+		return nil, conflict("invalid_question_order")
+	}
+	return selected, nil
+}
+
+func (s *Store) issuedQuestions(r *http.Request, a Attempt) ([]Question, error) {
+	version, err := s.LoadContent(r.Context(), a.OrganizationID, a.VersionID)
+	if err != nil {
+		return nil, err
+	}
+	return selectedQuestions(version.Questions, a.QuestionOrder, func(q Question) int64 { return q.QuestionID })
+}
+
 func (s *Server) attemptView(r *http.Request, a Attempt) (AttemptView, error) {
 	qs, e := s.Store.LoadSafeQuestions(r.Context(), a.OrganizationID, a.VersionID)
 	if e != nil {
 		return AttemptView{}, e
 	}
-	ordered := make([]StudentQuestion, 0, len(qs))
-	for _, id := range a.QuestionOrder {
-		for _, q := range qs {
-			if q.QuestionID == id {
-				ordered = append(ordered, q)
-				break
-			}
-		}
+	ordered, e := selectedQuestions(qs, a.QuestionOrder, func(q StudentQuestion) int64 { return q.QuestionID })
+	if e != nil {
+		return AttemptView{}, e
 	}
 	if a.Answers == nil {
 		a.Answers = []SubmittedAnswer{}
@@ -294,11 +322,10 @@ func (s *Server) startAttempt(r *http.Request, actor Actor, division int64) (any
 	if e != nil {
 		return nil, 0, e
 	}
-	order := make([]int64, len(version.Questions))
-	for i, q := range version.Questions {
-		order[i] = q.QuestionID
+	order, e := drawQuestionOrder(version.Questions, placement.Settings.QuestionLimit)
+	if e != nil {
+		return nil, 0, e
 	}
-	shuffleQuestions(order)
 	now := time.Now().UTC().Truncate(time.Millisecond)
 	deadline := now.Add(time.Duration(placement.Settings.TimeLimitMinutes) * time.Minute)
 	if input.Practice {
@@ -454,11 +481,11 @@ func (s *Server) patchAnswer(r *http.Request, actor Actor, _ int64) (any, int, e
 	if time.Now().After(a.AnswerDeadline) {
 		return nil, 0, conflict("answer_deadline_passed")
 	}
-	version, e := s.Store.LoadContent(r.Context(), a.OrganizationID, a.VersionID)
+	questions, e := s.Store.issuedQuestions(r, a)
 	if e != nil {
 		return nil, 0, e
 	}
-	answers, e := normalizedAnswers(version.Questions, []SubmittedAnswer{input})
+	answers, e := normalizedAnswers(questions, []SubmittedAnswer{input})
 	if e != nil {
 		return nil, 0, e
 	}
@@ -494,7 +521,7 @@ func (s *Server) commitAnswers(r *http.Request, actor Actor, _ int64) (any, int,
 		if time.Now().After(a.UploadDeadline) {
 			return nil, 0, conflict("upload_deadline_passed")
 		}
-		version, e := s.Store.LoadContent(r.Context(), a.OrganizationID, a.VersionID)
+		questions, e := s.Store.issuedQuestions(r, a)
 		if e != nil {
 			return nil, 0, e
 		}
@@ -504,7 +531,7 @@ func (s *Server) commitAnswers(r *http.Request, actor Actor, _ int64) (any, int,
 			if len(c.ID) < 16 || len(c.ID) > 128 || c.Sequence < 1 || c.AnsweredAt.Before(a.StartedAt.Add(-time.Millisecond)) || c.AnsweredAt.After(a.AnswerDeadline.Add(time.Millisecond)) || c.AnsweredAt.After(time.Now().Add(time.Second)) {
 				return nil, 0, bad("invalid_commit")
 			}
-			ans, e := normalizedAnswers(version.Questions, []SubmittedAnswer{{c.QuestionID, c.Value}})
+			ans, e := normalizedAnswers(questions, []SubmittedAnswer{{c.QuestionID, c.Value}})
 			if e != nil {
 				return nil, 0, e
 			}
@@ -604,7 +631,7 @@ func (s *Server) accept(r *http.Request, a Attempt, input FinalizeDTO) (any, int
 	return nil, 0, conflict("attempt_changed")
 }
 func (s *Server) acceptSnapshot(r *http.Request, a Attempt, input FinalizeDTO) (any, int, error) {
-	version, e := s.Store.LoadContent(r.Context(), a.OrganizationID, a.VersionID)
+	questions, e := s.Store.issuedQuestions(r, a)
 	if e != nil {
 		return nil, 0, e
 	}
@@ -617,7 +644,7 @@ func (s *Server) acceptSnapshot(r *http.Request, a Attempt, input FinalizeDTO) (
 	if input.CompletedAt.Before(a.StartedAt.Add(-time.Millisecond)) || input.CompletedAt.After(a.AnswerDeadline.Add(time.Millisecond)) || input.CompletedAt.After(time.Now().Add(time.Second)) {
 		return nil, 0, bad("invalid_completion_time")
 	}
-	input.Answers, e = normalizedAnswers(version.Questions, input.Answers)
+	input.Answers, e = normalizedAnswers(questions, input.Answers)
 	if e != nil {
 		return nil, 0, e
 	}
@@ -640,7 +667,7 @@ func (s *Server) acceptSnapshot(r *http.Request, a Attempt, input FinalizeDTO) (
 	if time.Now().After(a.UploadDeadline) {
 		return nil, 0, conflict("upload_deadline_passed")
 	}
-	if e := validateLockedAnswers(version.Questions, a.Answers, input.Answers); e != nil {
+	if e := validateLockedAnswers(questions, a.Answers, input.Answers); e != nil {
 		return nil, 0, e
 	}
 	now := time.Now().UTC()
@@ -920,12 +947,14 @@ func (s *Server) reviewSubmission(r *http.Request, actor Actor, _ int64) (any, i
 			return nil, 0, denied
 		}
 	}
-	version, e := s.Store.LoadContent(r.Context(), a.OrganizationID, a.VersionID)
-	if e != nil {
-		return nil, 0, e
-	}
-	questions, order := version.Questions, a.QuestionOrder
-	if a.CalculationJobID != nil {
+	var questions []Question
+	order := a.QuestionOrder
+	if a.CalculationJobID == nil {
+		questions, e = s.Store.issuedQuestions(r, a)
+		if e != nil {
+			return nil, 0, e
+		}
+	} else {
 		job, err := s.Store.currentJob(r.Context(), a)
 		if err != nil {
 			return nil, 0, err

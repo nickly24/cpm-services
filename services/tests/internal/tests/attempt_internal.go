@@ -14,15 +14,28 @@ import (
 	"time"
 )
 
-func shuffleQuestions(order []int64) {
-	for i := len(order) - 1; i > 0; i-- {
-		n, e := rand.Int(rand.Reader, big.NewInt(int64(i+1)))
-		if e != nil {
-			panic(e)
-		}
-		j := int(n.Int64())
-		order[i], order[j] = order[j], order[i]
+// Partial Fisher-Yates: each selected ID is drawn uniformly without replacement.
+func drawQuestionOrder(questions []Question, limit *int) ([]int64, error) {
+	if !validQuestionLimit(limit, len(questions)) {
+		return nil, conflict("invalid_question_limit")
 	}
+	ids := make([]int64, len(questions))
+	for i, q := range questions {
+		ids[i] = q.QuestionID
+	}
+	count := len(ids)
+	if limit != nil {
+		count = *limit
+	}
+	for i := 0; i < count && i+1 < len(ids); i++ {
+		offset, err := rand.Int(rand.Reader, big.NewInt(int64(len(ids)-i)))
+		if err != nil {
+			return nil, err
+		}
+		j := i + int(offset.Int64())
+		ids[i], ids[j] = ids[j], ids[i]
+	}
+	return ids[:count], nil
 }
 func (s *Server) internalRoutes(mux *http.ServeMux) {
 	secure := func(fn func(*http.Request) (any, int, error)) http.HandlerFunc {
@@ -81,11 +94,11 @@ func (s *Server) practiceAnswer(r *http.Request, actor Actor, _ int64) (any, int
 	if e = s.checkPracticeAccess(r, a); e != nil {
 		return nil, 0, e
 	}
-	version, e := s.Store.LoadContent(r.Context(), a.OrganizationID, a.VersionID)
+	questions, e := s.Store.issuedQuestions(r, a)
 	if e != nil {
 		return nil, 0, e
 	}
-	answers, e := normalizedAnswers(version.Questions, []SubmittedAnswer{input})
+	answers, e := normalizedAnswers(questions, []SubmittedAnswer{input})
 	if e != nil {
 		return nil, 0, e
 	}
@@ -93,7 +106,7 @@ func (s *Server) practiceAnswer(r *http.Request, actor Actor, _ int64) (any, int
 		return nil, 0, e
 	}
 	var question Question
-	for _, q := range version.Questions {
+	for _, q := range questions {
 		if q.QuestionID == input.QuestionID {
 			question = q
 			break
@@ -163,11 +176,11 @@ func (s *Server) batchAnswers(r *http.Request, actor Actor, _ int64) (any, int, 
 	if a.Status != "in_progress" || time.Now().After(a.AnswerDeadline) {
 		return nil, 0, conflict("attempt_closed")
 	}
-	v, e := s.Store.LoadContent(r.Context(), a.OrganizationID, a.VersionID)
+	questions, e := s.Store.issuedQuestions(r, a)
 	if e != nil {
 		return nil, 0, e
 	}
-	answers, e := normalizedAnswers(v.Questions, input.Answers)
+	answers, e := normalizedAnswers(questions, input.Answers)
 	if e != nil {
 		return nil, 0, e
 	}
@@ -195,11 +208,11 @@ func (s *Server) finishPractice(r *http.Request, a Attempt) (any, int, error) {
 	if e := s.checkPracticeAccess(r, a); e != nil {
 		return nil, 0, e
 	}
-	version, e := s.Store.LoadContent(r.Context(), a.OrganizationID, a.VersionID)
+	questions, e := s.Store.issuedQuestions(r, a)
 	if e != nil {
 		return nil, 0, e
 	}
-	body, e := json.Marshal(map[string]any{"questions": version.Questions, "answers": a.Answers})
+	body, e := json.Marshal(map[string]any{"questions": questions, "answers": a.Answers})
 	if e != nil {
 		return nil, 0, e
 	}
@@ -224,10 +237,10 @@ func (s *Server) finishPractice(r *http.Request, a Attempt) (any, int, error) {
 	}
 	grade := payload.Data
 	maximum := 0
-	for _, q := range version.Questions {
+	for _, q := range questions {
 		maximum += q.Points
 	}
-	if grade.MaxPoints != maximum || grade.EarnedPoints < 0 || grade.EarnedPoints > maximum || grade.Score != legacyPercentage(grade.EarnedPoints, maximum) || len(grade.Questions) != len(version.Questions) {
+	if grade.MaxPoints != maximum || grade.EarnedPoints < 0 || grade.EarnedPoints > maximum || grade.Score != legacyPercentage(grade.EarnedPoints, maximum) || len(grade.Questions) != len(questions) {
 		return nil, 0, unavailable
 	}
 	a.Result = &grade

@@ -33,6 +33,7 @@ type StudentSessionSummary struct {
 }
 
 type StudentCatalogItem struct {
+	QuestionCount    int                    `json:"question_count,omitempty"`
 	ID               bson.ObjectID          `json:"id"`
 	OrganizationID   int64                  `json:"organization_id"`
 	DivisionID       int64                  `json:"division_id"`
@@ -379,6 +380,13 @@ func buildStudentCatalogItem(row studentCatalogRow, direction Reference, now tim
 	if row.External {
 		item.Status = "external"
 		return item
+	}
+	item.QuestionCount = row.QuestionCount
+	if limit := row.Settings.QuestionLimit; limit != nil {
+		item.QuestionCount = *limit
+	}
+	if row.Attempt != nil {
+		item.QuestionCount = row.Attempt.TotalQuestions
 	}
 	doc := Document{ID: row.ID, Revision: row.Revision}
 	if row.QuestionCount > 0 {

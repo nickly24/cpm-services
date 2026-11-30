@@ -97,6 +97,7 @@ func (c *TestsClient) Ready(ctx context.Context) error {
 }
 
 type PrepareRecalculation struct {
+	ChangedQuestionIDs  []int64  `json:"changed_question_ids,omitempty"`
 	MessageID           string   `json:"message_id"`
 	TestID              string   `json:"test_id"`
 	OrganizationID      int64    `json:"organization_id"`
@@ -424,7 +425,7 @@ func (w *Worker) content(ctx context.Context, m Message, raw json.RawMessage) (s
 		return "", "", nil, ErrInvalidMessage
 	}
 	decision := DecideRecalc(event.Batch.Before.Questions, event.Batch.After.Questions)
-	request := PrepareRecalculation{MessageID: m.ID, TestID: event.TestID, OrganizationID: event.OrganizationID, BeforeVersionID: event.BeforeVersionID, AfterVersionID: event.AfterVersionID, NeedsRecalc: decision.NeedsRecalc, Reasons: decision.Reasons, ExcludedQuestionIDs: decision.ExcludedQuestionIDs, Cursor: m.ProcessCursor}
+	request := PrepareRecalculation{MessageID: m.ID, TestID: event.TestID, OrganizationID: event.OrganizationID, BeforeVersionID: event.BeforeVersionID, AfterVersionID: event.AfterVersionID, NeedsRecalc: decision.NeedsRecalc, ChangedQuestionIDs: decision.ChangedQuestionIDs, Reasons: decision.Reasons, ExcludedQuestionIDs: decision.ExcludedQuestionIDs, Cursor: m.ProcessCursor}
 	var response PreparedRecalculation
 	if err := w.Tests.call(ctx, http.MethodPost, "/internal/tests/recalculations/prepare", request, &response); err != nil {
 		return "", "", nil, err

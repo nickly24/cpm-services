@@ -22,6 +22,10 @@ func validateMetadata(in CreateDTO) error {
 	}
 	return nil
 }
+func validQuestionLimit(limit *int, available int) bool {
+	return limit == nil || (*limit >= 1 && *limit <= available)
+}
+
 func validateSettings(in Settings) error {
 	if in.TimeLimitMinutes < 0 || in.TimeLimitMinutes > 1440 {
 		return bad("invalid_time_limit")

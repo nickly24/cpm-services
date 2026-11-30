@@ -25497,6 +25497,16 @@
                             "published": {
                               "type": "boolean"
                             },
+                            "question_limit": {
+                              "anyOf": [
+                                {
+                                  "type": "integer"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
                             "start_at": {
                               "anyOf": [
                                 {
@@ -25810,6 +25820,16 @@
                             "published": {
                               "type": "boolean"
                             },
+                            "question_limit": {
+                              "anyOf": [
+                                {
+                                  "type": "integer"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
                             "start_at": {
                               "anyOf": [
                                 {
@@ -26122,6 +26142,16 @@
                             },
                             "published": {
                               "type": "boolean"
+                            },
+                            "question_limit": {
+                              "anyOf": [
+                                {
+                                  "type": "integer"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
                             },
                             "start_at": {
                               "anyOf": [
@@ -26645,6 +26675,16 @@
                             "published": {
                               "type": "boolean"
                             },
+                            "question_limit": {
+                              "anyOf": [
+                                {
+                                  "type": "integer"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
                             "start_at": {
                               "anyOf": [
                                 {
@@ -26958,6 +26998,16 @@
                             "published": {
                               "type": "boolean"
                             },
+                            "question_limit": {
+                              "anyOf": [
+                                {
+                                  "type": "integer"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
                             "start_at": {
                               "anyOf": [
                                 {
@@ -27270,6 +27320,16 @@
                             },
                             "published": {
                               "type": "boolean"
+                            },
+                            "question_limit": {
+                              "anyOf": [
+                                {
+                                  "type": "integer"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
                             },
                             "start_at": {
                               "anyOf": [
@@ -27802,6 +27862,16 @@
                             "published": {
                               "type": "boolean"
                             },
+                            "question_limit": {
+                              "anyOf": [
+                                {
+                                  "type": "integer"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
                             "start_at": {
                               "anyOf": [
                                 {
@@ -28115,6 +28185,16 @@
                             "published": {
                               "type": "boolean"
                             },
+                            "question_limit": {
+                              "anyOf": [
+                                {
+                                  "type": "integer"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
                             "start_at": {
                               "anyOf": [
                                 {
@@ -28427,6 +28507,16 @@
                             },
                             "published": {
                               "type": "boolean"
+                            },
+                            "question_limit": {
+                              "anyOf": [
+                                {
+                                  "type": "integer"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
                             },
                             "start_at": {
                               "anyOf": [
@@ -29071,6 +29161,9 @@
                           "pattern": "^[a-f0-9]{24}$",
                           "type": "string"
                         },
+                        "issued_question_count": {
+                          "type": "integer"
+                        },
                         "organization_id": {
                           "type": "integer"
                         },
@@ -29212,6 +29305,9 @@
                           "pattern": "^[a-f0-9]{24}$",
                           "type": "string"
                         },
+                        "issued_question_count": {
+                          "type": "integer"
+                        },
                         "organization_id": {
                           "type": "integer"
                         },
@@ -29352,6 +29448,9 @@
                         "grading_test_version_id": {
                           "pattern": "^[a-f0-9]{24}$",
                           "type": "string"
+                        },
+                        "issued_question_count": {
+                          "type": "integer"
                         },
                         "organization_id": {
                           "type": "integer"
@@ -29698,6 +29797,9 @@
                           "pattern": "^[a-f0-9]{24}$",
                           "type": "string"
                         },
+                        "issued_question_count": {
+                          "type": "integer"
+                        },
                         "organization_id": {
                           "type": "integer"
                         },
@@ -29839,6 +29941,9 @@
                           "pattern": "^[a-f0-9]{24}$",
                           "type": "string"
                         },
+                        "issued_question_count": {
+                          "type": "integer"
+                        },
                         "organization_id": {
                           "type": "integer"
                         },
@@ -29979,6 +30084,9 @@
                         "grading_test_version_id": {
                           "pattern": "^[a-f0-9]{24}$",
                           "type": "string"
+                        },
+                        "issued_question_count": {
+                          "type": "integer"
                         },
                         "organization_id": {
                           "type": "integer"
@@ -30600,6 +30708,9 @@
                           "pattern": "^[a-f0-9]{24}$",
                           "type": "string"
                         },
+                        "issued_question_count": {
+                          "type": "integer"
+                        },
                         "organization_id": {
                           "type": "integer"
                         },
@@ -30741,6 +30852,9 @@
                           "pattern": "^[a-f0-9]{24}$",
                           "type": "string"
                         },
+                        "issued_question_count": {
+                          "type": "integer"
+                        },
                         "organization_id": {
                           "type": "integer"
                         },
@@ -30881,6 +30995,9 @@
                         "grading_test_version_id": {
                           "pattern": "^[a-f0-9]{24}$",
                           "type": "string"
+                        },
+                        "issued_question_count": {
+                          "type": "integer"
                         },
                         "organization_id": {
                           "type": "integer"
@@ -32652,6 +32769,16 @@
                                         "published": {
                                           "type": "boolean"
                                         },
+                                        "question_limit": {
+                                          "anyOf": [
+                                            {
+                                              "type": "integer"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ]
+                                        },
                                         "start_at": {
                                           "anyOf": [
                                             {
@@ -32958,6 +33085,16 @@
                                         "published": {
                                           "type": "boolean"
                                         },
+                                        "question_limit": {
+                                          "anyOf": [
+                                            {
+                                              "type": "integer"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ]
+                                        },
                                         "start_at": {
                                           "anyOf": [
                                             {
@@ -33263,6 +33400,16 @@
                                         },
                                         "published": {
                                           "type": "boolean"
+                                        },
+                                        "question_limit": {
+                                          "anyOf": [
+                                            {
+                                              "type": "integer"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ]
                                         },
                                         "start_at": {
                                           "anyOf": [
@@ -39235,6 +39382,16 @@
                                   "published": {
                                     "type": "boolean"
                                   },
+                                  "question_limit": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
                                   "start_at": {
                                     "anyOf": [
                                       {
@@ -39451,6 +39608,16 @@
                                   "published": {
                                     "type": "boolean"
                                   },
+                                  "question_limit": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
                                   "start_at": {
                                     "anyOf": [
                                       {
@@ -39666,6 +39833,16 @@
                                   },
                                   "published": {
                                     "type": "boolean"
+                                  },
+                                  "question_limit": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
                                   },
                                   "start_at": {
                                     "anyOf": [
@@ -48740,6 +48917,16 @@
                                   "published": {
                                     "type": "boolean"
                                   },
+                                  "question_limit": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
                                   "start_at": {
                                     "anyOf": [
                                       {
@@ -48956,6 +49143,16 @@
                                   "published": {
                                     "type": "boolean"
                                   },
+                                  "question_limit": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
                                   "start_at": {
                                     "anyOf": [
                                       {
@@ -49171,6 +49368,16 @@
                                   },
                                   "published": {
                                     "type": "boolean"
+                                  },
+                                  "question_limit": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
                                   },
                                   "start_at": {
                                     "anyOf": [
@@ -50335,6 +50542,16 @@
                                   "published": {
                                     "type": "boolean"
                                   },
+                                  "question_limit": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
                                   "start_at": {
                                     "anyOf": [
                                       {
@@ -50551,6 +50768,16 @@
                                   "published": {
                                     "type": "boolean"
                                   },
+                                  "question_limit": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
                                   "start_at": {
                                     "anyOf": [
                                       {
@@ -50766,6 +50993,16 @@
                                   },
                                   "published": {
                                     "type": "boolean"
+                                  },
+                                  "question_limit": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
                                   },
                                   "start_at": {
                                     "anyOf": [
@@ -51286,6 +51523,16 @@
                             "published": {
                               "type": "boolean"
                             },
+                            "question_limit": {
+                              "anyOf": [
+                                {
+                                  "type": "integer"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
                             "start_at": {
                               "anyOf": [
                                 {
@@ -51599,6 +51846,16 @@
                             "published": {
                               "type": "boolean"
                             },
+                            "question_limit": {
+                              "anyOf": [
+                                {
+                                  "type": "integer"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
                             "start_at": {
                               "anyOf": [
                                 {
@@ -51911,6 +52168,16 @@
                             },
                             "published": {
                               "type": "boolean"
+                            },
+                            "question_limit": {
+                              "anyOf": [
+                                {
+                                  "type": "integer"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
                             },
                             "start_at": {
                               "anyOf": [
@@ -52352,6 +52619,16 @@
                                   "published": {
                                     "type": "boolean"
                                   },
+                                  "question_limit": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
                                   "start_at": {
                                     "anyOf": [
                                       {
@@ -52568,6 +52845,16 @@
                                   "published": {
                                     "type": "boolean"
                                   },
+                                  "question_limit": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
                                   "start_at": {
                                     "anyOf": [
                                       {
@@ -52783,6 +53070,16 @@
                                   },
                                   "published": {
                                     "type": "boolean"
+                                  },
+                                  "question_limit": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
                                   },
                                   "start_at": {
                                     "anyOf": [
@@ -53846,6 +54143,16 @@
                   "published": {
                     "type": "boolean"
                   },
+                  "question_limit": {
+                    "anyOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "start_at": {
                     "anyOf": [
                       {
@@ -54021,6 +54328,16 @@
                                   },
                                   "published": {
                                     "type": "boolean"
+                                  },
+                                  "question_limit": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
                                   },
                                   "start_at": {
                                     "anyOf": [
@@ -54238,6 +54555,16 @@
                                   "published": {
                                     "type": "boolean"
                                   },
+                                  "question_limit": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
                                   "start_at": {
                                     "anyOf": [
                                       {
@@ -54453,6 +54780,16 @@
                                   },
                                   "published": {
                                     "type": "boolean"
+                                  },
+                                  "question_limit": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
                                   },
                                   "start_at": {
                                     "anyOf": [
@@ -54761,6 +55098,9 @@
                           "pattern": "^[a-f0-9]{24}$",
                           "type": "string"
                         },
+                        "issued_question_count": {
+                          "type": "integer"
+                        },
                         "organization_id": {
                           "type": "integer"
                         },
@@ -54902,6 +55242,9 @@
                           "pattern": "^[a-f0-9]{24}$",
                           "type": "string"
                         },
+                        "issued_question_count": {
+                          "type": "integer"
+                        },
                         "organization_id": {
                           "type": "integer"
                         },
@@ -55042,6 +55385,9 @@
                         "grading_test_version_id": {
                           "pattern": "^[a-f0-9]{24}$",
                           "type": "string"
+                        },
+                        "issued_question_count": {
+                          "type": "integer"
                         },
                         "organization_id": {
                           "type": "integer"
@@ -55666,6 +56012,9 @@
                           "pattern": "^[a-f0-9]{24}$",
                           "type": "string"
                         },
+                        "issued_question_count": {
+                          "type": "integer"
+                        },
                         "organization_id": {
                           "type": "integer"
                         },
@@ -55807,6 +56156,9 @@
                           "pattern": "^[a-f0-9]{24}$",
                           "type": "string"
                         },
+                        "issued_question_count": {
+                          "type": "integer"
+                        },
                         "organization_id": {
                           "type": "integer"
                         },
@@ -55947,6 +56299,9 @@
                         "grading_test_version_id": {
                           "pattern": "^[a-f0-9]{24}$",
                           "type": "string"
+                        },
+                        "issued_question_count": {
+                          "type": "integer"
                         },
                         "organization_id": {
                           "type": "integer"
@@ -56640,6 +56995,16 @@
                                   "published": {
                                     "type": "boolean"
                                   },
+                                  "question_limit": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
                                   "start_at": {
                                     "anyOf": [
                                       {
@@ -56856,6 +57221,16 @@
                                   "published": {
                                     "type": "boolean"
                                   },
+                                  "question_limit": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
                                   "start_at": {
                                     "anyOf": [
                                       {
@@ -57071,6 +57446,16 @@
                                   },
                                   "published": {
                                     "type": "boolean"
+                                  },
+                                  "question_limit": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
                                   },
                                   "start_at": {
                                     "anyOf": [
@@ -57548,6 +57933,16 @@
                                   "published": {
                                     "type": "boolean"
                                   },
+                                  "question_limit": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
                                   "start_at": {
                                     "anyOf": [
                                       {
@@ -57764,6 +58159,16 @@
                                   "published": {
                                     "type": "boolean"
                                   },
+                                  "question_limit": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
                                   "start_at": {
                                     "anyOf": [
                                       {
@@ -57979,6 +58384,16 @@
                                   },
                                   "published": {
                                     "type": "boolean"
+                                  },
+                                  "question_limit": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
                                   },
                                   "start_at": {
                                     "anyOf": [
@@ -58414,6 +58829,16 @@
                                   "published": {
                                     "type": "boolean"
                                   },
+                                  "question_limit": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
                                   "start_at": {
                                     "anyOf": [
                                       {
@@ -58630,6 +59055,16 @@
                                   "published": {
                                     "type": "boolean"
                                   },
+                                  "question_limit": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
                                   "start_at": {
                                     "anyOf": [
                                       {
@@ -58845,6 +59280,16 @@
                                   },
                                   "published": {
                                     "type": "boolean"
+                                  },
+                                  "question_limit": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
                                   },
                                   "start_at": {
                                     "anyOf": [
@@ -59280,6 +59725,16 @@
                                   "published": {
                                     "type": "boolean"
                                   },
+                                  "question_limit": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
                                   "start_at": {
                                     "anyOf": [
                                       {
@@ -59496,6 +59951,16 @@
                                   "published": {
                                     "type": "boolean"
                                   },
+                                  "question_limit": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
                                   "start_at": {
                                     "anyOf": [
                                       {
@@ -59711,6 +60176,16 @@
                                   },
                                   "published": {
                                     "type": "boolean"
+                                  },
+                                  "question_limit": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
                                   },
                                   "start_at": {
                                     "anyOf": [
@@ -77217,6 +77692,1062 @@
             "sessionCookie": []
           }
         ]
+      }
+    },
+    "/bff/tests/student-catalog": {
+      "get": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "direction_id",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "date_from",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "date_to",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "overview",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "include_external",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CPM-Request",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "const": "1"
+            }
+          },
+          {
+            "name": "X-CPM-Context",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "items": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "access": {
+                                "anyOf": [
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "attempt_id": {
+                                        "anyOf": [
+                                          {
+                                            "pattern": "^[a-f0-9]{24}$",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      },
+                                      "attempt_state_checked": {
+                                        "type": "boolean"
+                                      },
+                                      "calculation_status": {
+                                        "type": "string"
+                                      },
+                                      "content_checked": {
+                                        "type": "boolean"
+                                      },
+                                      "division_id": {
+                                        "type": "integer"
+                                      },
+                                      "official_access_allowed": {
+                                        "type": "boolean"
+                                      },
+                                      "official_reason": {
+                                        "type": "string"
+                                      },
+                                      "practice_access_allowed": {
+                                        "type": "boolean"
+                                      },
+                                      "practice_reason": {
+                                        "type": "string"
+                                      },
+                                      "review_access_allowed": {
+                                        "type": "boolean"
+                                      },
+                                      "review_reason": {
+                                        "type": "string"
+                                      },
+                                      "revision": {
+                                        "type": "integer"
+                                      },
+                                      "scope": {
+                                        "type": "string"
+                                      },
+                                      "server_time": {
+                                        "format": "date-time",
+                                        "type": "string"
+                                      },
+                                      "submission_id": {
+                                        "anyOf": [
+                                          {
+                                            "pattern": "^[a-f0-9]{24}$",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      },
+                                      "test_id": {
+                                        "pattern": "^[a-f0-9]{24}$",
+                                        "type": "string"
+                                      }
+                                    },
+                                    "type": "object"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "account_id": {
+                                "type": "integer"
+                              },
+                              "active_attempt": {
+                                "anyOf": [
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "answer_deadline": {
+                                        "format": "date-time",
+                                        "type": "string"
+                                      },
+                                      "answered_count": {
+                                        "type": "integer"
+                                      },
+                                      "id": {
+                                        "pattern": "^[a-f0-9]{24}$",
+                                        "type": "string"
+                                      },
+                                      "total_questions": {
+                                        "type": "integer"
+                                      },
+                                      "upload_deadline": {
+                                        "format": "date-time",
+                                        "type": "string"
+                                      }
+                                    },
+                                    "type": "object"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "date": {
+                                "type": "string"
+                              },
+                              "direction_id": {
+                                "type": "integer"
+                              },
+                              "direction_name": {
+                                "type": "string"
+                              },
+                              "division_id": {
+                                "type": "integer"
+                              },
+                              "end_at": {
+                                "anyOf": [
+                                  {
+                                    "format": "date-time",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "has_result": {
+                                "type": "boolean"
+                              },
+                              "id": {
+                                "pattern": "^[a-f0-9]{24}$",
+                                "type": "string"
+                              },
+                              "is_external": {
+                                "type": "boolean"
+                              },
+                              "organization_id": {
+                                "type": "integer"
+                              },
+                              "question_count": {
+                                "type": "integer"
+                              },
+                              "rate": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "session": {
+                                "anyOf": [
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "calculation_status": {
+                                        "type": "string"
+                                      },
+                                      "completed_at": {
+                                        "anyOf": [
+                                          {
+                                            "format": "date-time",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      },
+                                      "id": {
+                                        "pattern": "^[a-f0-9]{24}$",
+                                        "type": "string"
+                                      },
+                                      "score": {
+                                        "anyOf": [
+                                          {
+                                            "type": "integer"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      }
+                                    },
+                                    "type": "object"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "start_at": {
+                                "anyOf": [
+                                  {
+                                    "format": "date-time",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "status": {
+                                "type": "string"
+                              },
+                              "time_limit_minutes": {
+                                "type": "integer"
+                              },
+                              "title": {
+                                "type": "string"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "offset": {
+                          "type": "integer"
+                        },
+                        "server_time": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "total": {
+                          "type": "integer"
+                        }
+                      },
+                      "type": "object"
+                    },
+                    "status": {
+                      "const": true
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Результат операции"
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "items": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "access": {
+                                "anyOf": [
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "attempt_id": {
+                                        "anyOf": [
+                                          {
+                                            "pattern": "^[a-f0-9]{24}$",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      },
+                                      "attempt_state_checked": {
+                                        "type": "boolean"
+                                      },
+                                      "calculation_status": {
+                                        "type": "string"
+                                      },
+                                      "content_checked": {
+                                        "type": "boolean"
+                                      },
+                                      "division_id": {
+                                        "type": "integer"
+                                      },
+                                      "official_access_allowed": {
+                                        "type": "boolean"
+                                      },
+                                      "official_reason": {
+                                        "type": "string"
+                                      },
+                                      "practice_access_allowed": {
+                                        "type": "boolean"
+                                      },
+                                      "practice_reason": {
+                                        "type": "string"
+                                      },
+                                      "review_access_allowed": {
+                                        "type": "boolean"
+                                      },
+                                      "review_reason": {
+                                        "type": "string"
+                                      },
+                                      "revision": {
+                                        "type": "integer"
+                                      },
+                                      "scope": {
+                                        "type": "string"
+                                      },
+                                      "server_time": {
+                                        "format": "date-time",
+                                        "type": "string"
+                                      },
+                                      "submission_id": {
+                                        "anyOf": [
+                                          {
+                                            "pattern": "^[a-f0-9]{24}$",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      },
+                                      "test_id": {
+                                        "pattern": "^[a-f0-9]{24}$",
+                                        "type": "string"
+                                      }
+                                    },
+                                    "type": "object"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "account_id": {
+                                "type": "integer"
+                              },
+                              "active_attempt": {
+                                "anyOf": [
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "answer_deadline": {
+                                        "format": "date-time",
+                                        "type": "string"
+                                      },
+                                      "answered_count": {
+                                        "type": "integer"
+                                      },
+                                      "id": {
+                                        "pattern": "^[a-f0-9]{24}$",
+                                        "type": "string"
+                                      },
+                                      "total_questions": {
+                                        "type": "integer"
+                                      },
+                                      "upload_deadline": {
+                                        "format": "date-time",
+                                        "type": "string"
+                                      }
+                                    },
+                                    "type": "object"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "date": {
+                                "type": "string"
+                              },
+                              "direction_id": {
+                                "type": "integer"
+                              },
+                              "direction_name": {
+                                "type": "string"
+                              },
+                              "division_id": {
+                                "type": "integer"
+                              },
+                              "end_at": {
+                                "anyOf": [
+                                  {
+                                    "format": "date-time",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "has_result": {
+                                "type": "boolean"
+                              },
+                              "id": {
+                                "pattern": "^[a-f0-9]{24}$",
+                                "type": "string"
+                              },
+                              "is_external": {
+                                "type": "boolean"
+                              },
+                              "organization_id": {
+                                "type": "integer"
+                              },
+                              "question_count": {
+                                "type": "integer"
+                              },
+                              "rate": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "session": {
+                                "anyOf": [
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "calculation_status": {
+                                        "type": "string"
+                                      },
+                                      "completed_at": {
+                                        "anyOf": [
+                                          {
+                                            "format": "date-time",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      },
+                                      "id": {
+                                        "pattern": "^[a-f0-9]{24}$",
+                                        "type": "string"
+                                      },
+                                      "score": {
+                                        "anyOf": [
+                                          {
+                                            "type": "integer"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      }
+                                    },
+                                    "type": "object"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "start_at": {
+                                "anyOf": [
+                                  {
+                                    "format": "date-time",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "status": {
+                                "type": "string"
+                              },
+                              "time_limit_minutes": {
+                                "type": "integer"
+                              },
+                              "title": {
+                                "type": "string"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "offset": {
+                          "type": "integer"
+                        },
+                        "server_time": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "total": {
+                          "type": "integer"
+                        }
+                      },
+                      "type": "object"
+                    },
+                    "status": {
+                      "const": true
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Результат операции"
+          },
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "items": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "access": {
+                                "anyOf": [
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "attempt_id": {
+                                        "anyOf": [
+                                          {
+                                            "pattern": "^[a-f0-9]{24}$",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      },
+                                      "attempt_state_checked": {
+                                        "type": "boolean"
+                                      },
+                                      "calculation_status": {
+                                        "type": "string"
+                                      },
+                                      "content_checked": {
+                                        "type": "boolean"
+                                      },
+                                      "division_id": {
+                                        "type": "integer"
+                                      },
+                                      "official_access_allowed": {
+                                        "type": "boolean"
+                                      },
+                                      "official_reason": {
+                                        "type": "string"
+                                      },
+                                      "practice_access_allowed": {
+                                        "type": "boolean"
+                                      },
+                                      "practice_reason": {
+                                        "type": "string"
+                                      },
+                                      "review_access_allowed": {
+                                        "type": "boolean"
+                                      },
+                                      "review_reason": {
+                                        "type": "string"
+                                      },
+                                      "revision": {
+                                        "type": "integer"
+                                      },
+                                      "scope": {
+                                        "type": "string"
+                                      },
+                                      "server_time": {
+                                        "format": "date-time",
+                                        "type": "string"
+                                      },
+                                      "submission_id": {
+                                        "anyOf": [
+                                          {
+                                            "pattern": "^[a-f0-9]{24}$",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      },
+                                      "test_id": {
+                                        "pattern": "^[a-f0-9]{24}$",
+                                        "type": "string"
+                                      }
+                                    },
+                                    "type": "object"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "account_id": {
+                                "type": "integer"
+                              },
+                              "active_attempt": {
+                                "anyOf": [
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "answer_deadline": {
+                                        "format": "date-time",
+                                        "type": "string"
+                                      },
+                                      "answered_count": {
+                                        "type": "integer"
+                                      },
+                                      "id": {
+                                        "pattern": "^[a-f0-9]{24}$",
+                                        "type": "string"
+                                      },
+                                      "total_questions": {
+                                        "type": "integer"
+                                      },
+                                      "upload_deadline": {
+                                        "format": "date-time",
+                                        "type": "string"
+                                      }
+                                    },
+                                    "type": "object"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "date": {
+                                "type": "string"
+                              },
+                              "direction_id": {
+                                "type": "integer"
+                              },
+                              "direction_name": {
+                                "type": "string"
+                              },
+                              "division_id": {
+                                "type": "integer"
+                              },
+                              "end_at": {
+                                "anyOf": [
+                                  {
+                                    "format": "date-time",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "has_result": {
+                                "type": "boolean"
+                              },
+                              "id": {
+                                "pattern": "^[a-f0-9]{24}$",
+                                "type": "string"
+                              },
+                              "is_external": {
+                                "type": "boolean"
+                              },
+                              "organization_id": {
+                                "type": "integer"
+                              },
+                              "question_count": {
+                                "type": "integer"
+                              },
+                              "rate": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "session": {
+                                "anyOf": [
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "calculation_status": {
+                                        "type": "string"
+                                      },
+                                      "completed_at": {
+                                        "anyOf": [
+                                          {
+                                            "format": "date-time",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      },
+                                      "id": {
+                                        "pattern": "^[a-f0-9]{24}$",
+                                        "type": "string"
+                                      },
+                                      "score": {
+                                        "anyOf": [
+                                          {
+                                            "type": "integer"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      }
+                                    },
+                                    "type": "object"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "start_at": {
+                                "anyOf": [
+                                  {
+                                    "format": "date-time",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "status": {
+                                "type": "string"
+                              },
+                              "time_limit_minutes": {
+                                "type": "integer"
+                              },
+                              "title": {
+                                "type": "string"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "offset": {
+                          "type": "integer"
+                        },
+                        "server_time": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "total": {
+                          "type": "integer"
+                        }
+                      },
+                      "type": "object"
+                    },
+                    "status": {
+                      "const": true
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Результат операции"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "boolean"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Неверный ввод"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "boolean"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Недействующий токен"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "boolean"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Недостаточно прав"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "boolean"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Объект отсутствует/чужой"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "boolean"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Конфликт ревизии/идемпотентности/состояния"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "boolean"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Требуется JSON"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "boolean"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Ошибка сохранения"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "boolean"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Зависимость недоступна; доступ закрыт"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Компактный каталог ученика: доступ, попытка и результат; фильтры и единая пагинация официальных и внешних тестов на сервере",
+        "description": " Организация и подразделение берутся из BFF session. Изменения требуют Origin http://127.0.0.1:3001; устаревший контекст получает409."
       }
     }
   },

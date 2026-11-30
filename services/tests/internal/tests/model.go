@@ -32,6 +32,7 @@ func (a Actor) InDivision(d int64) bool {
 }
 
 type Settings struct {
+	QuestionLimit    *int       `json:"question_limit,omitempty" bson:"question_limit"`
 	Published        bool       `json:"published" bson:"published"`
 	StartAt          *time.Time `json:"start_at" bson:"start_at"`
 	EndAt            *time.Time `json:"end_at" bson:"end_at"`

@@ -70,17 +70,23 @@ func TestTextAliasRecalcMongoAcrossDivisionsAndFences(t *testing.T) {
 	tid, beforeID, afterID := bson.NewObjectID(), bson.NewObjectID(), bson.NewObjectID()
 	beforeQ := []Question{{QuestionID: 1, Type: "text", Text: "Город", Points: 1, CorrectAnswers: []string{"Питер"}}}
 	afterQ := []Question{{QuestionID: 1, Type: "text", Text: "Город", Points: 1, CorrectAnswers: []string{"Питер", "Москва"}}}
+	// Keep two other questions in the bank but issue different subsets to different students.
+	beforeQ = append(beforeQ, Question{QuestionID: 2, Type: "text", Points: 5, CorrectAnswers: []string{"да"}}, Question{QuestionID: 3, Type: "text", Points: 7, CorrectAnswers: []string{"нет"}})
+	afterQ = append(afterQ, beforeQ[1:]...)
+	lastID := bson.NewObjectID()
 	enabled := true
 	batch := &ChangeBatch{EventID: "qa-alias-event", BeforeVersionID: beforeID, AfterVersionID: afterID, ChangedAt: now, RecalculateOnChange: &enabled}
+	laterBatch := &ChangeBatch{EventID: "qa-removal", BeforeVersionID: afterID, AfterVersionID: lastID, ChangedAt: now.Add(time.Millisecond), RecalculateOnChange: &enabled}
 	for _, ver := range []ContentVersion{
 		{ID: beforeID, TestID: tid, OrganizationID: 1, Questions: beforeQ},
 		{ID: afterID, TestID: tid, OrganizationID: 1, Questions: afterQ, Batch: batch},
+		{ID: lastID, TestID: tid, OrganizationID: 1, Questions: afterQ[:1], Batch: laterBatch},
 	} {
 		if _, err := db.Collection(ContentCollectionName).InsertOne(ctx, ver); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if _, err := store.Collection.InsertOne(ctx, Document{ID: tid, OrganizationID: 1, OwnerDivisionID: 11, Revision: 2, Questions: afterQ, ContentVersionID: afterID, HistoryVersionIDs: []bson.ObjectID{beforeID, afterID}, Placements: []Placement{{DivisionID: 11}, {DivisionID: 12}}}); err != nil {
+	if _, err := store.Collection.InsertOne(ctx, Document{ID: tid, OrganizationID: 1, OwnerDivisionID: 11, Revision: 3, Questions: afterQ[:1], ContentVersionID: lastID, HistoryVersionIDs: []bson.ObjectID{beforeID, afterID, lastID}, Placements: []Placement{{DivisionID: 11}, {DivisionID: 12}}}); err != nil {
 		t.Fatal(err)
 	}
 	seed := func(division int64) Attempt {
@@ -120,7 +126,7 @@ func TestTextAliasRecalcMongoAcrossDivisionsAndFences(t *testing.T) {
 		}
 		excluded = append(excluded, a)
 	}
-	input := PrepareRecalculationsDTO{MessageID: batch.EventID, OrganizationID: 1, TestID: tid, BeforeVersionID: beforeID, AfterVersionID: afterID, NeedsRecalc: true, Reasons: []string{"text_correct_added"}}
+	input := PrepareRecalculationsDTO{ChangedQuestionIDs: []int64{1}, MessageID: batch.EventID, OrganizationID: 1, TestID: tid, BeforeVersionID: beforeID, AfterVersionID: afterID, NeedsRecalc: true, Reasons: []string{"text_correct_added"}}
 	call("/internal/tests/recalculations/prepare", input, false, 401)
 	// Respect the setting captured by this edit, even when the policy asks for regrade.
 	disabled := false
@@ -137,6 +143,26 @@ func TestTextAliasRecalcMongoAcrossDivisionsAndFences(t *testing.T) {
 	store.cache().invalidate(1, tid)
 	// Immutable content cache is normally safe; this fixture alone changed a version.
 	store.payloadCache = newDataCache()
+	// Deliver the later deletion before the earlier alias change. It affects a student
+	// who received 2 and 1; the remaining 53 students received only question 1.
+	overlap := seed(12)
+	overlap.QuestionOrder = []int64{2, 1}
+	overlap.Result = &GradeResult{MaxPoints: 6, Questions: []QuestionResult{{QuestionID: 2}, {QuestionID: 1}}}
+	if _, err := store.Attempts().InsertOne(ctx, overlap); err != nil {
+		t.Fatal(err)
+	}
+	later := PrepareRecalculationsDTO{MessageID: laterBatch.EventID, OrganizationID: 1, TestID: tid, BeforeVersionID: afterID, AfterVersionID: lastID, NeedsRecalc: true, ChangedQuestionIDs: []int64{2, 3}}
+	if out := call("/internal/tests/recalculations/prepare", later, true, 200); out["processed_count"] != float64(1) {
+		t.Fatalf("unrelated attempts should keep their previous revisions: %v", out)
+	}
+	updated, err := store.attempt(ctx, overlap.OrganizationID, overlap.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	job, err := store.currentJob(ctx, updated)
+	if err != nil || !reflect.DeepEqual(job.QuestionOrder, []int64{1}) || !reflect.DeepEqual(job.ExcludedQuestionIDs, []int64{2}) || !reflect.DeepEqual(updated.QuestionOrder, []int64{2, 1}) || !reflect.DeepEqual(job.Questions[0].CorrectAnswers, afterQ[0].CorrectAnswers) {
+		t.Fatalf("updated grade must cover the accumulated edits to issued questions only: %+v, %v", job, err)
+	}
 	processed, pages := 0, 0
 	for {
 		out = call("/internal/tests/recalculations/prepare", input, true, 200)
@@ -183,6 +209,28 @@ func TestTextAliasRecalcMongoAcrossDivisionsAndFences(t *testing.T) {
 			t.Fatal("new result/history wasn't persisted exactly once", err)
 		}
 		divisions[a.DivisionID]++
+	}
+	updated, err = store.attempt(ctx, overlap.OrganizationID, overlap.ID)
+	if err != nil || updated.CalculationRevision != 2 || updated.GradingVersionID != lastID {
+		t.Fatalf("older alias edit overwrote later effective job: %+v %v", updated, err)
+	}
+	// Pre-feature Calculate sends no change list. Legacy requests must still work.
+	legacy := seed(11)
+	if _, err := store.Attempts().InsertOne(ctx, legacy); err != nil {
+		t.Fatal(err)
+	}
+	input.ChangedQuestionIDs = nil
+	legacyCount := 0
+	for {
+		out = call("/internal/tests/recalculations/prepare", input, true, 200)
+		legacyCount += int(out["processed_count"].(float64))
+		input.Cursor, _ = out["next_cursor"].(string)
+		if input.Cursor == "" {
+			break
+		}
+	}
+	if legacyCount != 1 {
+		t.Fatalf("legacy worker regraded %d new submissions, expected 1", legacyCount)
 	}
 	if len(divisions) != 2 {
 		t.Fatal("only one division was regraded", divisions)

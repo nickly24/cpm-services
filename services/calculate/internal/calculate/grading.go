@@ -157,6 +157,7 @@ func historicalRemovedOption(q Question, value json.RawMessage) bool {
 }
 
 type RecalcDecision struct {
+	ChangedQuestionIDs  []int64  `json:"changed_question_ids"`
 	NeedsRecalc         bool     `json:"needs_recalc"`
 	Reasons             []string `json:"reasons"`
 	ExcludedQuestionIDs []int64  `json:"excluded_question_ids"`
@@ -175,7 +176,9 @@ func DecideRecalc(before, after []Question) RecalcDecision {
 		current[q.ID] = q
 	}
 	reasons := map[string]bool{}
-	add := func(reason string) {
+	changed := map[int64]bool{}
+	add := func(id int64, reason string) {
+		changed[id] = true
 		if !reasons[reason] {
 			reasons[reason] = true
 			decision.Reasons = append(decision.Reasons, reason)
@@ -183,8 +186,7 @@ func DecideRecalc(before, after []Question) RecalcDecision {
 	}
 	for id := range previous {
 		if _, exists := current[id]; !exists {
-			add("question_removed")
-			break
+			add(id, "question_removed")
 		}
 	}
 	ids := []int64{}
@@ -197,12 +199,12 @@ func DecideRecalc(before, after []Question) RecalcDecision {
 	for _, id := range ids {
 		old, next := previous[id], current[id]
 		if old.Type != next.Type {
-			add("question_type_changed")
+			add(id, "question_type_changed")
 			decision.ExcludedQuestionIDs = append(decision.ExcludedQuestionIDs, id)
 			continue
 		}
 		if old.Points != next.Points {
-			add("points_changed")
+			add(id, "points_changed")
 		}
 		oldOptions, newOptions := map[string]Option{}, map[string]Option{}
 		for _, option := range old.Answers {
@@ -211,15 +213,15 @@ func DecideRecalc(before, after []Question) RecalcDecision {
 		for _, option := range next.Answers {
 			newOptions[option.ID] = option
 		}
-		for id := range oldOptions {
-			if _, exists := newOptions[id]; !exists {
-				add("option_removed")
+		for optionID := range oldOptions {
+			if _, exists := newOptions[optionID]; !exists {
+				add(id, "option_removed")
 				break
 			}
 		}
-		for id, option := range oldOptions {
-			if nextOption, exists := newOptions[id]; exists && option.IsCorrect != nextOption.IsCorrect {
-				add("correct_flag_changed")
+		for optionID, option := range oldOptions {
+			if nextOption, exists := newOptions[optionID]; exists && option.IsCorrect != nextOption.IsCorrect {
+				add(id, "correct_flag_changed")
 				break
 			}
 		}
@@ -233,15 +235,21 @@ func DecideRecalc(before, after []Question) RecalcDecision {
 		}
 		for _, text := range old.CorrectAnswers {
 			if !newTexts[text] {
-				add("text_correct_removed")
+				add(id, "text_correct_removed")
 				break
 			}
 		}
 		for _, text := range next.CorrectAnswers {
 			if !oldTexts[text] {
-				add("text_correct_added")
+				add(id, "text_correct_added")
 				break
 			}
+		}
+	}
+	// Return IDs in bank order so a repeated event produces the same filter.
+	for _, q := range before {
+		if changed[q.ID] {
+			decision.ChangedQuestionIDs = append(decision.ChangedQuestionIDs, q.ID)
 		}
 	}
 	decision.NeedsRecalc = len(decision.Reasons) > 0

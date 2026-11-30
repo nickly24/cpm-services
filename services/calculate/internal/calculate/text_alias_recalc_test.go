@@ -57,7 +57,7 @@ func TestContentWorkerRequestsRegradeForAddedTextAnswer(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		calls++
 		var input PrepareRecalculation
-		if r.URL.Path != "/internal/tests/recalculations/prepare" || json.NewDecoder(r.Body).Decode(&input) != nil || !input.NeedsRecalc || !reflect.DeepEqual(input.Reasons, []string{"text_correct_added"}) || len(input.ExcludedQuestionIDs) != 0 || input.OrganizationID != 1 || input.TestID != "507f1f77bcf86cd799439012" {
+		if r.URL.Path != "/internal/tests/recalculations/prepare" || json.NewDecoder(r.Body).Decode(&input) != nil || !input.NeedsRecalc || !reflect.DeepEqual(input.ChangedQuestionIDs, []int64{before[2].ID}) || !reflect.DeepEqual(input.Reasons, []string{"text_correct_added"}) || len(input.ExcludedQuestionIDs) != 0 || input.OrganizationID != 1 || input.TestID != "507f1f77bcf86cd799439012" {
 			t.Error("added alias lost the regrade decision or scope")
 		}
 		reply(w, 200, PreparedRecalculation{Status: "queued", ProcessedCount: 2})

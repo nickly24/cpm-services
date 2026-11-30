@@ -126,9 +126,12 @@ func (s *Server) makeJob(ctx context.Context, a Attempt, target bson.ObjectID, o
 	if e != nil {
 		return CalculationJob{}, e
 	}
-	grading, e := s.Store.LoadContent(ctx, a.OrganizationID, target)
-	if e != nil {
-		return CalculationJob{}, e
+	grading := original
+	if target != a.VersionID {
+		grading, e = s.Store.LoadContent(ctx, a.OrganizationID, target)
+		if e != nil {
+			return CalculationJob{}, e
+		}
 	}
 	if original.TestID != a.TestID || grading.TestID != a.TestID {
 		return CalculationJob{}, conflict("test_version_mismatch")
@@ -142,9 +145,12 @@ func (s *Server) makeJob(ctx context.Context, a Attempt, target bson.ObjectID, o
 		// changes the type back. Derive compatibility from immutable committed history.
 		previous := original
 		for i := originalIndex + 1; i <= targetIndex; i++ {
-			next, e := s.Store.LoadContent(ctx, a.OrganizationID, doc.HistoryVersionIDs[i])
-			if e != nil {
-				return CalculationJob{}, e
+			next := grading
+			if i != targetIndex {
+				next, e = s.Store.LoadContent(ctx, a.OrganizationID, doc.HistoryVersionIDs[i])
+				if e != nil {
+					return CalculationJob{}, e
+				}
 			}
 			types := map[int64]string{}
 			for _, q := range next.Questions {
@@ -181,8 +187,8 @@ func (s *Server) makeJob(ctx context.Context, a Attempt, target bson.ObjectID, o
 		order = append(order, id)
 	}
 	excludes := []int64{}
-	for id := range excluded {
-		if sourceIDs[id] {
+	for _, id := range a.QuestionOrder {
+		if sourceIDs[id] && excluded[id] {
 			excludes = append(excludes, id)
 		}
 	}
@@ -265,6 +271,7 @@ func (s *Server) ensureInitialJob(ctx context.Context, a Attempt) (Attempt, erro
 }
 
 type PrepareRecalculationsDTO struct {
+	ChangedQuestionIDs  []int64       `json:"changed_question_ids,omitempty"`
 	MessageID           string        `json:"message_id"`
 	TestID              bson.ObjectID `json:"test_id"`
 	OrganizationID      int64         `json:"organization_id"`
@@ -306,6 +313,12 @@ func (s *Server) prepareRecalculations(r *http.Request) (any, int, error) {
 		return map[string]any{"status": "skipped", "reason": "no_scoring_changes", "processed_count": 0, "next_cursor": ""}, 200, nil
 	}
 	filter := bson.M{"organization_id": input.OrganizationID, "test_id": input.TestID, "active": true, "practice": false, "status": "accepted", "accepted_at": bson.M{"$lte": v.Batch.ChangedAt}}
+	// Only change the grade/version of attempts which actually received a changed
+	// question. An older event can therefore still update an unrelated subset
+	// even if a newer event was handled first. Old callers omit the ID list.
+	if input.ChangedQuestionIDs != nil {
+		filter["question_order"] = bson.M{"$in": input.ChangedQuestionIDs}
+	}
 	if input.Cursor != "" {
 		id, e := bson.ObjectIDFromHex(input.Cursor)
 		if e != nil {

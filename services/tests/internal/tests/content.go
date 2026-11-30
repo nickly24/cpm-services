@@ -61,6 +61,11 @@ func (s *Server) saveContent(ctx context.Context, old, next Document, expected i
 	if reflect.DeepEqual(snapshot(old), snapshot(next)) {
 		return old, nil
 	}
+	for _, placement := range next.Placements {
+		if !validQuestionLimit(placement.Settings.QuestionLimit, len(next.Questions)) {
+			return old, conflict("question_limit_exceeds_bank")
+		}
+	}
 	organizationSettings, e := s.Dependencies.OrganizationTestSettings(ctx, old.OrganizationID)
 	if e != nil {
 		return old, e

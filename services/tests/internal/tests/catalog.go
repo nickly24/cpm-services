@@ -486,6 +486,9 @@ func (s *Server) settings(r *http.Request, a Actor, d int64) (any, int, error) {
 	if e = validateSettings(in.Settings); e != nil {
 		return nil, 0, e
 	}
+	if !validQuestionLimit(in.QuestionLimit, len(doc.Questions)) {
+		return nil, 0, bad("invalid_question_limit")
+	}
 	if in.Published && len(doc.Questions) == 0 {
 		return nil, 0, conflict("publication_requires_questions")
 	}
