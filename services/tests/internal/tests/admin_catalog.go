@@ -68,7 +68,7 @@ func adminCatalogFilters(r *http.Request, a Actor, division int64, bank bool) (a
 	if include != "" && include != "true" && include != "false" {
 		return q, bad("invalid_include_external")
 	}
-	q.IncludeExternal = include == "true" && !bank && division > 0 &&
+	q.IncludeExternal = include == "true" && query.Get("source_only") != "true" && !bank && division > 0 &&
 		query.Get("is_archived") != "true" &&
 		(query.Get("relation") == "" || query.Get("relation") == "all" || query.Get("relation") == "owned") &&
 		(query.Get("owner_division_id") == "" || external["division_id"] == f["owner_division_id"])
@@ -107,7 +107,7 @@ func adminCatalogPipeline(q adminCatalogQuery, division int64, now time.Time) mo
 	projection := bson.M{"organization_id": 1, "owner_division_id": 1, "direction_id": 1, "title": 1,
 		"description": 1, "revision": 1, "content_version_id": 1, "is_archived": 1, "bank_available": 1,
 		"origin": 1, "placements": 1, "created_at": 1, "updated_at": 1, "created_by": 1, "updated_by": 1,
-		"question_count": catalogSize("$questions"), "sort_kind": catalogLiteral(0), "sort_time": "$created_at",
+		"multitest": 1, "question_count": catalogQuestionCount(), "sort_kind": catalogLiteral(0), "sort_time": "$created_at",
 		"selected": bson.M{"$arrayElemAt": bson.A{bson.M{"$filter": bson.M{"input": catalogExpr("$ifNull", "$placements", bson.A{}), "as": "p", "cond": catalogExpr("$eq", "$$p.division_id", division)}}, 0}}}
 	pipeline := mongo.Pipeline{catalogStage("$match", q.Online), catalogStage("$project", projection)}
 	if len(q.Dates) > 0 {
@@ -216,7 +216,7 @@ func (s *Server) adminCatalog(r *http.Request, a Actor, division int64, bank boo
 			seenDirections[row.DirectionID] = true
 		}
 	}
-	refs, err := s.Dependencies.ReferencesBatch(r.Context(), a.OrganizationID, divisions, directions)
+	refs, err := s.catalogReferences(r.Context(), a.OrganizationID, divisions, directions)
 	if err != nil {
 		return nil, 0, err
 	}

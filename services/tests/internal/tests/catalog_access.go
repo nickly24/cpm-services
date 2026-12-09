@@ -61,7 +61,7 @@ func (s *Server) catalogWithAccess(r *http.Request, a Actor, division int64) (an
 			directionIDs = append(directionIDs, doc.DirectionID)
 		}
 	}
-	refs, e := s.Dependencies.ReferencesBatch(r.Context(), a.OrganizationID, owners, directionIDs)
+	refs, e := s.catalogReferences(r.Context(), a.OrganizationID, owners, directionIDs)
 	if e != nil {
 		return nil, 0, e
 	}
@@ -129,7 +129,7 @@ func accessState(doc Document, p Placement, directionActive bool, now time.Time,
 	out := availability(doc, p, directionActive, now)
 	out.Scope = "test_content_and_attempt"
 	out.AttemptStateChecked, out.ContentChecked = true, true
-	if len(doc.Questions) == 0 && out.OfficialAccessAllowed {
+	if doc.questionCount() == 0 && out.OfficialAccessAllowed {
 		out.OfficialAccessAllowed = false
 		out.OfficialReason = "test_has_no_questions"
 	}
@@ -168,7 +168,7 @@ func accessState(doc Document, p Placement, directionActive bool, now time.Time,
 			out.ReviewReason = "no_submission"
 		}
 	}
-	out.PracticeAccessAllowed = !doc.Archived && directionActive && p.Settings.Published && p.Settings.AnswersVisible && (out.SubmissionID != nil || p.Settings.EndAt != nil && now.After(*p.Settings.EndAt)) && len(doc.Questions) > 0
+	out.PracticeAccessAllowed = doc.Multi == nil && !doc.Archived && directionActive && p.Settings.Published && p.Settings.AnswersVisible && (out.SubmissionID != nil || p.Settings.EndAt != nil && now.After(*p.Settings.EndAt)) && len(doc.Questions) > 0
 	if out.PracticeAccessAllowed {
 		out.PracticeReason = "allowed"
 	} else {

@@ -15,6 +15,8 @@ type routeSpec struct {
 
 func (s *Server) specs() []routeSpec {
 	routes := []routeSpec{
+		{"POST /v1/tests/divisions/{division}/multitests", "Создать мультитест", s.multiSave, MultiDTO{}, TestView{}},
+		{"PUT /v1/tests/divisions/{division}/multitests/{test}", "Изменить мультитест", s.multiSave, MultiDTO{}, TestView{}},
 		{"GET /v1/tests/bank", "Банк своей организации: tests.view; чужие подразделения только при открытии теста в банк", s.bank, nil, ListView{}},
 		{"GET /v1/tests/{test}", "Метаданные теста и разрешённые действия", s.detail, nil, TestView{}},
 		{"PUT /v1/tests/{test}", "Общие реквизиты: редактор подразделения-владельца либо полный администратор", s.metadata, MetadataDTO{}, TestView{}},
@@ -141,6 +143,9 @@ func openAPI() map[string]any {
 					parameters = append(parameters, map[string]any{"name": name, "in": "query", "description": "view=admin enables the paginated administrative read model", "schema": map[string]any{"type": "string"}})
 				}
 			}
+			if path == "/v1/tests/divisions/{division}/tests" {
+				parameters = append(parameters, map[string]any{"name": "source_only", "in": "query", "description": "Обычные внутренние тесты выбранного подразделения для редактора мультитеста", "schema": map[string]any{"type": "boolean"}})
+			}
 			if path == "/v1/tests/bank" || path == "/v1/tests/{test}" {
 				parameters = append(parameters, map[string]any{"name": "target_division_id", "in": "query", "schema": map[string]any{"type": "integer", "minimum": 1}})
 			}
@@ -150,7 +155,7 @@ func openAPI() map[string]any {
 					map[string]any{"name": "format", "in": "query", "schema": map[string]any{"type": "string", "enum": []string{"cpm_json", "online_test_pad", "question_table"}, "default": "cpm_json"}})
 			}
 		}
-		if method == "POST" && (strings.HasSuffix(path, "/copy") || strings.HasSuffix(path, "/tests") || strings.HasSuffix(path, "/drafts") || strings.HasSuffix(path, "/draft")) {
+		if method == "POST" && (strings.HasSuffix(path, "/multitests") || strings.HasSuffix(path, "/copy") || strings.HasSuffix(path, "/tests") || strings.HasSuffix(path, "/drafts") || strings.HasSuffix(path, "/draft")) {
 			parameters = append(parameters, map[string]any{"name": "Idempotency-Key", "in": "header", "required": true, "schema": map[string]any{"type": "string", "minLength": 16, "maxLength": 128, "pattern": "^[A-Za-z0-9_-]+$"}})
 		}
 		if method == "POST" && strings.HasSuffix(path, "/external-tests") || (method == "PUT" || method == "DELETE") && strings.Contains(path, "/external-tests/") && strings.Contains(path, "/results/") {

@@ -195,11 +195,15 @@ func externalFilter(r *http.Request, a Actor, division int64) (bson.M, error) {
 	f := bson.M{"organization_id": a.OrganizationID, "division_id": division, "is_deleted": false}
 	q := r.URL.Query()
 	if raw := q.Get("direction_id"); raw != "" {
-		id, e := numericID(raw)
-		if e != nil {
-			return nil, e
+		if raw == "-1" {
+			f["direction_id"] = complexDirectionID
+		} else {
+			id, e := numericID(raw)
+			if e != nil {
+				return nil, e
+			}
+			f["direction_id"] = id
 		}
-		f["direction_id"] = id
 	}
 	if value := strings.TrimSpace(q.Get("q")); value != "" {
 		if !validText(value, 100, false) {

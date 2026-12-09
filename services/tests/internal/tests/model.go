@@ -55,6 +55,7 @@ type Origin struct {
 	CopiedAt       time.Time     `json:"copied_at" bson:"copied_at"`
 }
 type Document struct {
+	Multi             *MultiDefinition    `json:"-" bson:"multitest,omitempty"`
 	ID                bson.ObjectID       `json:"id" bson:"_id"`
 	OrganizationID    int64               `json:"organization_id" bson:"organization_id"`
 	OwnerDivisionID   int64               `json:"owner_division_id" bson:"owner_division_id"`

@@ -137,6 +137,9 @@ func (s *Server) draftFromTest(r *http.Request, a Actor, d int64) (any, int, err
 	if e != nil {
 		return nil, 0, e
 	}
+	if test.Multi != nil {
+		return nil, 0, conflict("multitest_editor_required")
+	}
 	if !test.Readable(a) {
 		return nil, 0, missing
 	}

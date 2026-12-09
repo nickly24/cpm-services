@@ -67,7 +67,7 @@ func (s *Server) cardsDigests(r *http.Request, a Actor, _ int64) (any, int, erro
 		}
 		seen[id] = true
 	}
-	filter := bson.M{"organization_id": a.OrganizationID, "is_archived": false, "_id": bson.M{"$in": in.IDs}, "placements.division_id": bson.M{"$in": cardsDivisions(a)}}
+	filter := bson.M{"multitest": nil, "organization_id": a.OrganizationID, "is_archived": false, "_id": bson.M{"$in": in.IDs}, "placements.division_id": bson.M{"$in": cardsDivisions(a)}}
 	cur, err := s.Store.Collection.Find(r.Context(), filter, options.Find().SetLimit(51))
 	if err != nil {
 		return nil, 0, err

@@ -46,7 +46,7 @@ func cardsDivisions(a Actor) []int64 {
 	return nil
 }
 func (s *Server) cardsAllowed(r *http.Request, a Actor, t Document) (bool, error) {
-	if !cardsActor(a) || t.OrganizationID != a.OrganizationID {
+	if t.Multi != nil || !cardsActor(a) || t.OrganizationID != a.OrganizationID {
 		return false, nil
 	}
 	for _, d := range cardsDivisions(a) {
@@ -104,7 +104,7 @@ func (s *Server) cardsRoutes(mux *http.ServeMux) {
 		if len(cardsDivisions(a)) == 0 {
 			return out, 200, nil
 		}
-		filter := bson.M{"organization_id": a.OrganizationID, "is_archived": false, "placements.division_id": bson.M{"$in": cardsDivisions(a)}}
+		filter := bson.M{"multitest": nil, "organization_id": a.OrganizationID, "is_archived": false, "placements.division_id": bson.M{"$in": cardsDivisions(a)}}
 		if raw := r.URL.Query().Get("direction_id"); raw != "" {
 			id, err := strconv.ParseInt(raw, 10, 64)
 			if err != nil || id < 1 {

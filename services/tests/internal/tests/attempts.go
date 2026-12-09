@@ -28,6 +28,7 @@ type Commit struct {
 	AnsweredAt time.Time `json:"answered_at" bson:"answered_at"`
 }
 type Attempt struct {
+	Multi               *IssuedMulti       `json:"-" bson:"issued_multitest,omitempty"`
 	ID                  bson.ObjectID      `json:"id" bson:"_id"`
 	OrganizationID      int64              `json:"organization_id" bson:"organization_id"`
 	DivisionID          int64              `json:"division_id" bson:"division_id"`
@@ -155,7 +156,10 @@ func (s *Store) attempt(ctx context.Context, org int64, id bson.ObjectID) (Attem
 func (s *Store) saveAttempt(ctx context.Context, a Attempt, event *Event) (Attempt, error) {
 	revision := a.Revision
 	a.Revision++
-	fields, e := documentFields(a)
+	// The issued bank and answer keys are immutable after the first insert.
+	updateFields := a
+	updateFields.Multi = nil
+	fields, e := documentFields(updateFields)
 	if e != nil {
 		return a, e
 	}
@@ -231,6 +235,9 @@ func selectedQuestions[T any](bank []T, order []int64, idOf func(T) int64) ([]T,
 }
 
 func (s *Store) issuedQuestions(r *http.Request, a Attempt) ([]Question, error) {
+	if a.Multi != nil {
+		return selectedQuestions(a.Multi.Questions, a.QuestionOrder, func(q Question) int64 { return q.QuestionID })
+	}
 	version, err := s.LoadContent(r.Context(), a.OrganizationID, a.VersionID)
 	if err != nil {
 		return nil, err
@@ -239,7 +246,13 @@ func (s *Store) issuedQuestions(r *http.Request, a Attempt) ([]Question, error) 
 }
 
 func (s *Server) attemptView(r *http.Request, a Attempt) (AttemptView, error) {
-	qs, e := s.Store.LoadSafeQuestions(r.Context(), a.OrganizationID, a.VersionID)
+	var qs []StudentQuestion
+	var e error
+	if a.Multi != nil {
+		qs = SafeQuestions(a.Multi.Questions)
+	} else {
+		qs, e = s.Store.LoadSafeQuestions(r.Context(), a.OrganizationID, a.VersionID)
+	}
 	if e != nil {
 		return AttemptView{}, e
 	}
@@ -283,7 +296,7 @@ func (s *Server) startAttempt(r *http.Request, actor Actor, division int64) (any
 	if placement == nil {
 		return nil, 0, missing
 	}
-	refs, e := s.Dependencies.References(r.Context(), actor.OrganizationID, []int64{division}, &test.DirectionID)
+	refs, e := s.testReferences(r.Context(), actor.OrganizationID, []int64{division}, test.DirectionID)
 	if e != nil {
 		return nil, 0, e
 	}
@@ -315,12 +328,28 @@ func (s *Server) startAttempt(r *http.Request, actor Actor, division int64) (any
 	if !input.Practice && !access.OfficialAccessAllowed {
 		return nil, 0, conflict(access.OfficialReason)
 	}
-	if len(test.Questions) == 0 || test.ContentVersionID.IsZero() {
-		return nil, 0, conflict("test_has_no_questions")
-	}
-	version, e := s.Store.LoadContent(r.Context(), actor.OrganizationID, test.ContentVersionID)
-	if e != nil {
-		return nil, 0, e
+	var version ContentVersion
+	var issued *IssuedMulti
+	if test.Multi != nil {
+		picked, err := s.multiQuestions(r.Context(), test, true)
+		if err != nil {
+			var api *APIError
+			if errors.As(err, &api) {
+				return nil, 0, conflict("multitest_temporarily_unavailable")
+			}
+			return nil, 0, err
+		}
+		issued = &picked
+		version.ID = bson.NewObjectID()
+		version.Questions = picked.Questions
+	} else {
+		if len(test.Questions) == 0 || test.ContentVersionID.IsZero() {
+			return nil, 0, conflict("test_has_no_questions")
+		}
+		version, e = s.Store.LoadContent(r.Context(), actor.OrganizationID, test.ContentVersionID)
+		if e != nil {
+			return nil, 0, e
+		}
 	}
 	order, e := drawQuestionOrder(version.Questions, placement.Settings.QuestionLimit)
 	if e != nil {
@@ -332,10 +361,20 @@ func (s *Server) startAttempt(r *http.Request, actor Actor, division int64) (any
 		deadline = now.Add(365 * 24 * time.Hour)
 	}
 	a := Attempt{ID: bson.NewObjectID(), OrganizationID: actor.OrganizationID, DivisionID: division, AccountID: actor.AccountID, TestID: test.ID, VersionID: version.ID, Practice: input.Practice, Active: true, Revision: 1, Status: "in_progress", StartedAt: now, AnswerDeadline: deadline, UploadDeadline: deadline.Add(24 * time.Hour), QuestionOrder: order, Answers: []SubmittedAnswer{}, Commits: []Commit{}, CalculationStatus: "not_submitted"}
+	a.Multi = issued
 	a.SettingsSnapshot = placement.Settings
 	_, e = s.Store.Attempts().InsertOne(r.Context(), a)
 	if mongo.IsDuplicateKeyError(e) {
-		e = s.Store.Attempts().FindOne(r.Context(), attemptFilter(actor, division, test.ID, input.Practice)).Decode(&a)
+		var winner Attempt
+		err := s.Store.Attempts().FindOne(r.Context(), attemptFilter(actor, division, test.ID, input.Practice)).Decode(&winner)
+		if err != nil {
+			return nil, 0, err
+		}
+		if !winner.Practice && winner.Status == "accepted" {
+			return nil, 0, conflict("already_submitted")
+		}
+		view, err := s.attemptView(r, winner)
+		return view, 200, err
 	}
 	if e != nil {
 		return nil, 0, e
@@ -828,7 +867,11 @@ func (s *Server) listAttempts(r *http.Request, filter bson.M, limit, offset int6
 	if e != nil {
 		return nil, 0, e
 	}
-	cursor, e := s.Store.Attempts().Find(r.Context(), filter, options.Find().SetSort(bson.D{{Key: "started_at", Value: -1}, {Key: "_id", Value: -1}}).SetSkip(offset).SetLimit(limit))
+	opts := options.Find().SetSort(bson.D{{Key: "started_at", Value: -1}, {Key: "_id", Value: -1}}).SetSkip(offset).SetLimit(limit)
+	if submitted {
+		opts.SetProjection(bson.M{"issued_multitest": 0})
+	}
+	cursor, e := s.Store.Attempts().Find(r.Context(), filter, opts)
 	if e != nil {
 		return nil, 0, e
 	}
@@ -939,7 +982,7 @@ func (s *Server) reviewSubmission(r *http.Request, actor Actor, _ int64) (any, i
 		return nil, 0, missing
 	}
 	if !actorResults(actor, false) {
-		refs, e := s.Dependencies.References(r.Context(), actor.OrganizationID, []int64{a.DivisionID}, &test.DirectionID)
+		refs, e := s.testReferences(r.Context(), actor.OrganizationID, []int64{a.DivisionID}, test.DirectionID)
 		if e != nil {
 			return nil, 0, e
 		}
@@ -968,7 +1011,7 @@ func (s *Server) submissionStats(r *http.Request, actor Actor, division int64) (
 	if e != nil {
 		return nil, 0, e
 	}
-	cursor, e := s.Store.Attempts().Find(r.Context(), filter)
+	cursor, e := s.Store.Attempts().Find(r.Context(), filter, options.Find().SetProjection(bson.M{"calculation_status": 1, "result.score": 1}))
 	if e != nil {
 		return nil, 0, e
 	}

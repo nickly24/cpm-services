@@ -33,6 +33,7 @@ type StudentSessionSummary struct {
 }
 
 type StudentCatalogItem struct {
+	MultiMode        string                 `json:"multitest_mode,omitempty"`
 	QuestionCount    int                    `json:"question_count,omitempty"`
 	ID               bson.ObjectID          `json:"id"`
 	OrganizationID   int64                  `json:"organization_id"`
@@ -63,6 +64,7 @@ type StudentCatalogView struct {
 }
 
 type studentCatalogRow struct {
+	MultiMode      string                 `bson:"multitest_mode"`
 	ID             bson.ObjectID          `bson:"_id"`
 	OrganizationID int64                  `bson:"organization_id"`
 	DivisionID     int64                  `bson:"division_id"`
@@ -188,7 +190,7 @@ func studentCatalogPipeline(q studentCatalogQuery, a Actor, division int64, inac
 	placement := bson.M{"$arrayElemAt": bson.A{bson.M{"$filter": bson.M{"input": "$placements", "as": "p", "cond": catalogExpr("$eq", "$$p.division_id", division)}}, 0}}
 	pipeline := mongo.Pipeline{
 		catalogStage("$match", q.onlineMatch()),
-		catalogStage("$project", bson.M{"organization_id": 1, "direction_id": 1, "title": 1, "revision": 1, "created_at": 1, "placement": placement, "question_count": catalogSize("$questions")}),
+		catalogStage("$project", bson.M{"organization_id": 1, "direction_id": 1, "title": 1, "revision": 1, "created_at": 1, "placement": placement, "multitest_mode": "$multitest.mode", "question_count": catalogQuestionCount()}),
 	}
 	if conditions, ok := q.Online["$and"].(bson.A); ok {
 		dates := bson.A{}
@@ -212,7 +214,7 @@ func studentCatalogPipeline(q studentCatalogQuery, a Actor, division int64, inac
 	if q.Status != "" && q.Status != "all" {
 		pipeline = append(pipeline, catalogStage("$match", bson.M{"status": q.Status}))
 	}
-	pipeline = append(pipeline, catalogStage("$project", bson.M{"organization_id": 1, "division_id": 1, "account_id": 1, "direction_id": 1, "title": 1, "revision": 1, "settings": 1, "question_count": 1, "attempt": 1, "status": 1, "is_external": 1, "sort_kind": catalogLiteral(0), "sort_time": "$created_at"}))
+	pipeline = append(pipeline, catalogStage("$project", bson.M{"organization_id": 1, "division_id": 1, "account_id": 1, "direction_id": 1, "title": 1, "revision": 1, "settings": 1, "multitest_mode": 1, "question_count": 1, "attempt": 1, "status": 1, "is_external": 1, "sort_kind": catalogLiteral(0), "sort_time": "$created_at"}))
 	if q.externalIncluded() {
 		pipeline = append(pipeline, catalogStage("$unionWith", bson.M{"coll": ExternalCollection, "pipeline": studentExternalPipeline(q, a)}))
 	}
@@ -282,7 +284,7 @@ func (s *Server) studentCatalogDirections(ctx context.Context, q studentCatalogQ
 	}
 	ids := make([]int64, 0, len(rows))
 	for _, row := range rows {
-		if row.ID < 1 {
+		if row.ID < 1 && row.ID != complexDirectionID {
 			return nil, unavailable
 		}
 		ids = append(ids, row.ID)
@@ -293,7 +295,7 @@ func (s *Server) studentCatalogDirections(ctx context.Context, q studentCatalogQ
 func (s *Server) studentDirectionReferences(ctx context.Context, org int64, ids []int64) (map[int64]Reference, error) {
 	out := map[int64]Reference{}
 	for offset := 0; offset < len(ids); offset += 1000 {
-		refs, err := s.Dependencies.ReferencesBatch(ctx, org, nil, ids[offset:min(offset+1000, len(ids))])
+		refs, err := s.catalogReferences(ctx, org, nil, ids[offset:min(offset+1000, len(ids))])
 		if err != nil {
 			return nil, err
 		}
@@ -344,7 +346,7 @@ func (s *Server) studentCatalog(r *http.Request, a Actor, division int64) (any, 
 	if !q.filtersAttempts() {
 		ids, seen := []int64{}, map[int64]bool{}
 		for _, row := range pages[0].Items {
-			if row.DirectionID < 1 {
+			if row.DirectionID < 1 && row.DirectionID != complexDirectionID {
 				return nil, 0, unavailable
 			}
 			if !seen[row.DirectionID] {
@@ -376,7 +378,7 @@ func (s *Server) studentCatalog(r *http.Request, a Actor, division int64) (any, 
 }
 
 func buildStudentCatalogItem(row studentCatalogRow, direction Reference, now time.Time) StudentCatalogItem {
-	item := StudentCatalogItem{ID: row.ID, OrganizationID: row.OrganizationID, DivisionID: row.DivisionID, AccountID: row.AccountID, DirectionID: row.DirectionID, DirectionName: direction.Name, Title: row.Title, StartAt: row.Settings.StartAt, EndAt: row.Settings.EndAt, TimeLimitMinutes: row.Settings.TimeLimitMinutes, External: row.External, Date: row.Date, HasResult: row.HasResult, Rate: row.Rate}
+	item := StudentCatalogItem{MultiMode: row.MultiMode, ID: row.ID, OrganizationID: row.OrganizationID, DivisionID: row.DivisionID, AccountID: row.AccountID, DirectionID: row.DirectionID, DirectionName: direction.Name, Title: row.Title, StartAt: row.Settings.StartAt, EndAt: row.Settings.EndAt, TimeLimitMinutes: row.Settings.TimeLimitMinutes, External: row.External, Date: row.Date, HasResult: row.HasResult, Rate: row.Rate}
 	if row.External {
 		item.Status = "external"
 		return item
@@ -391,6 +393,9 @@ func buildStudentCatalogItem(row studentCatalogRow, direction Reference, now tim
 	doc := Document{ID: row.ID, Revision: row.Revision}
 	if row.QuestionCount > 0 {
 		doc.Questions = []Question{{}}
+	}
+	if row.MultiMode != "" {
+		doc.Multi = &MultiDefinition{Mode: row.MultiMode, Sources: []MultiSource{{Count: row.QuestionCount}}}
 	}
 	placement := Placement{DivisionID: row.DivisionID, Settings: row.Settings}
 	var attempt *Attempt

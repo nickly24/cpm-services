@@ -16,33 +16,35 @@ type Actions struct {
 	ManageBank   bool `json:"can_manage_bank"`
 }
 type TestView struct {
-	ID                bson.ObjectID `json:"id"`
-	OrganizationID    int64         `json:"organization_id"`
-	OwnerDivisionID   int64         `json:"owner_division_id"`
-	OwnerDivisionName string        `json:"owner_division_name"`
-	DirectionID       int64         `json:"direction_id"`
-	DirectionName     string        `json:"direction_name"`
-	DirectionActive   bool          `json:"direction_active"`
-	Title             string        `json:"title"`
-	Description       string        `json:"description"`
-	Revision          int64         `json:"revision"`
-	ContentVersionID  bson.ObjectID `json:"content_version_id"`
-	QuestionCount     int           `json:"question_count"`
-	Archived          bool          `json:"is_archived"`
-	BankAvailable     bool          `json:"bank_available"`
-	Origin            *Origin       `json:"origin"`
-	IsOwner           bool          `json:"is_owner"`
-	IsAttached        bool          `json:"is_attached"`
-	Placements        []Placement   `json:"placements"`
-	Actions           Actions       `json:"actions"`
-	CreatedAt         time.Time     `json:"created_at"`
-	UpdatedAt         time.Time     `json:"updated_at"`
-	CreatedBy         int64         `json:"created_by"`
-	UpdatedBy         int64         `json:"updated_by"`
+	MultiMode         string           `json:"multitest_mode,omitempty"`
+	Multi             *MultiDefinition `json:"multitest,omitempty"`
+	ID                bson.ObjectID    `json:"id"`
+	OrganizationID    int64            `json:"organization_id"`
+	OwnerDivisionID   int64            `json:"owner_division_id"`
+	OwnerDivisionName string           `json:"owner_division_name"`
+	DirectionID       int64            `json:"direction_id"`
+	DirectionName     string           `json:"direction_name"`
+	DirectionActive   bool             `json:"direction_active"`
+	Title             string           `json:"title"`
+	Description       string           `json:"description"`
+	Revision          int64            `json:"revision"`
+	ContentVersionID  bson.ObjectID    `json:"content_version_id"`
+	QuestionCount     int              `json:"question_count"`
+	Archived          bool             `json:"is_archived"`
+	BankAvailable     bool             `json:"bank_available"`
+	Origin            *Origin          `json:"origin"`
+	IsOwner           bool             `json:"is_owner"`
+	IsAttached        bool             `json:"is_attached"`
+	Placements        []Placement      `json:"placements"`
+	Actions           Actions          `json:"actions"`
+	CreatedAt         time.Time        `json:"created_at"`
+	UpdatedAt         time.Time        `json:"updated_at"`
+	CreatedBy         int64            `json:"created_by"`
+	UpdatedBy         int64            `json:"updated_by"`
 }
 
 func (s *Server) view(r *http.Request, a Actor, d Document, target int64) (TestView, error) {
-	refs, e := s.Dependencies.References(r.Context(), a.OrganizationID, []int64{d.OwnerDivisionID}, &d.DirectionID)
+	refs, e := s.testReferences(r.Context(), a.OrganizationID, []int64{d.OwnerDivisionID}, d.DirectionID)
 	if e != nil {
 		return TestView{}, e
 	}
@@ -72,7 +74,18 @@ func buildTestView(a Actor, d Document, target int64, ownerReference, direction 
 		act.Copy = usable && d.Readable(a) && a.Can(true) && a.InDivision(target) && target > 0
 		act.Detach = attached && target != d.OwnerDivisionID && a.Can(true) && a.InDivision(target)
 	}
-	return TestView{ID: d.ID, OrganizationID: d.OrganizationID, OwnerDivisionID: d.OwnerDivisionID, OwnerDivisionName: ownerReference.Name, DirectionID: d.DirectionID, DirectionName: direction.Name, DirectionActive: direction.Active, Title: d.Title, Description: d.Description, Revision: d.Revision, ContentVersionID: d.ContentVersionID, QuestionCount: len(d.Questions), Archived: d.Archived, BankAvailable: d.BankAvailable, Origin: d.Origin, IsOwner: target == d.OwnerDivisionID, IsAttached: attached, Placements: placements, Actions: act, CreatedAt: d.CreatedAt, UpdatedAt: d.UpdatedAt, CreatedBy: d.CreatedBy, UpdatedBy: d.UpdatedBy}
+	var definition *MultiDefinition
+	mode := ""
+	if d.Multi != nil {
+		mode = d.Multi.Mode
+		act.Attach = false
+		act.Copy = false
+		act.ManageBank = false
+		if admin {
+			definition = d.Multi
+		}
+	}
+	return TestView{MultiMode: mode, Multi: definition, ID: d.ID, OrganizationID: d.OrganizationID, OwnerDivisionID: d.OwnerDivisionID, OwnerDivisionName: ownerReference.Name, DirectionID: d.DirectionID, DirectionName: direction.Name, DirectionActive: direction.Active, Title: d.Title, Description: d.Description, Revision: d.Revision, ContentVersionID: d.ContentVersionID, QuestionCount: d.questionCount(), Archived: d.Archived, BankAvailable: d.BankAvailable, Origin: d.Origin, IsOwner: target == d.OwnerDivisionID, IsAttached: attached, Placements: placements, Actions: act, CreatedAt: d.CreatedAt, UpdatedAt: d.UpdatedAt, CreatedBy: d.CreatedBy, UpdatedBy: d.UpdatedBy}
 }
 
 type AccessView struct {

@@ -107,6 +107,16 @@ func (s *Store) currentJob(ctx context.Context, a Attempt) (CalculationJob, erro
 	return j, e
 }
 func (s *Server) makeJob(ctx context.Context, a Attempt, target bson.ObjectID, operation, sourceEvent string) (CalculationJob, error) {
+	if a.Multi != nil {
+		if target != a.VersionID || operation != "initial_grade" {
+			return CalculationJob{}, conflict("stale_recalculation")
+		}
+		questions, err := selectedQuestions(a.Multi.Questions, a.QuestionOrder, func(q Question) int64 { return q.QuestionID })
+		if err != nil {
+			return CalculationJob{}, err
+		}
+		return s.persistGradeJob(ctx, a, target, 0, operation, sourceEvent, questions, a.QuestionOrder, []int64{})
+	}
 	doc, e := s.Store.Get(ctx, a.OrganizationID, a.TestID)
 	if e != nil {
 		return CalculationJob{}, e
@@ -193,6 +203,10 @@ func (s *Server) makeJob(ctx context.Context, a Attempt, target bson.ObjectID, o
 		}
 	}
 	sort.Slice(excludes, func(i, k int) bool { return excludes[i] < excludes[k] })
+	return s.persistGradeJob(ctx, a, target, targetIndex, operation, sourceEvent, questions, order, excludes)
+}
+func (s *Server) persistGradeJob(ctx context.Context, a Attempt, target bson.ObjectID, targetIndex int64,
+	operation, sourceEvent string, questions []Question, order, excludes []int64) (CalculationJob, error) {
 	answers := append([]SubmittedAnswer{}, a.Answers...)
 	j := CalculationJob{SubmissionID: *a.SubmissionID, AttemptID: a.ID, OrganizationID: a.OrganizationID, DivisionID: a.DivisionID, AccountID: a.AccountID, TestID: a.TestID, Revision: a.CalculationRevision, Operation: operation, AttemptVersionID: a.VersionID, GradingVersionID: target, GradingVersionIndex: targetIndex, Questions: questions, Answers: answers, QuestionOrder: order, ExcludedQuestionIDs: excludes, EventID: uuid(), SourceEventID: sourceEvent, CreatedAt: time.Now().UTC().Truncate(time.Millisecond)}
 	j.InputHash = jobInputHash(j)

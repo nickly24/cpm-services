@@ -191,11 +191,16 @@ func TestOutboxMongoConcurrencyRecoveryAndIndexedIdle(t *testing.T) {
 				Returned int64 `bson:"nReturned"`
 			} `bson:"executionStats"`
 		}
-		err := collection.Database().RunCommand(ctx, bson.D{{Key: "explain", Value: bson.M{
-			"find": collection.Name(), "filter": bson.M{"outbox_pending": true, "$or": bson.A{
+		// MongoDB reads the first field as the command name.
+		find := bson.D{
+			{Key: "find", Value: collection.Name()},
+			{Key: "filter", Value: bson.M{"outbox_pending": true, "$or": bson.A{
 				bson.M{"outbox_lease_until": nil}, bson.M{"outbox_lease_until": bson.M{"$lte": time.Now().UTC()}},
-			}}, "sort": bson.D{{Key: "outbox_lease_until", Value: 1}, {Key: "_id", Value: 1}}, "hint": outboxReadyIndex, "limit": 1,
-		}}, {Key: "verbosity", Value: "executionStats"}}).Decode(&result)
+			}}},
+			{Key: "sort", Value: bson.D{{Key: "outbox_lease_until", Value: 1}, {Key: "_id", Value: 1}}},
+			{Key: "hint", Value: outboxReadyIndex}, {Key: "limit", Value: 1},
+		}
+		err := collection.Database().RunCommand(ctx, bson.D{{Key: "explain", Value: find}, {Key: "verbosity", Value: "executionStats"}}).Decode(&result)
 		if err != nil {
 			t.Fatal(err)
 		}

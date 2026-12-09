@@ -8,6 +8,9 @@ import (
 )
 
 func (s *Server) practiceEligible(r *http.Request, account, organization, division int64, test Document, placement Placement, directionActive bool) (bool, error) {
+	if test.Multi != nil {
+		return false, nil
+	}
 	if !availability(test, placement, directionActive, time.Now()).ReviewAccessAllowed {
 		return false, nil
 	}

@@ -32823,6 +32823,41 @@
                               },
                               "updated_by": {
                                 "type": "integer"
+                              },
+                              "multitest": {
+                                "anyOf": [
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "mode": {
+                                        "type": "string"
+                                      },
+                                      "sources": {
+                                        "items": {
+                                          "additionalProperties": false,
+                                          "properties": {
+                                            "count": {
+                                              "type": "integer"
+                                            },
+                                            "test_id": {
+                                              "pattern": "^[a-f0-9]{24}$",
+                                              "type": "string"
+                                            }
+                                          },
+                                          "type": "object"
+                                        },
+                                        "type": "array"
+                                      }
+                                    },
+                                    "type": "object"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "multitest_mode": {
+                                "type": "string"
                               }
                             },
                             "type": "object"
@@ -33139,6 +33174,41 @@
                               },
                               "updated_by": {
                                 "type": "integer"
+                              },
+                              "multitest": {
+                                "anyOf": [
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "mode": {
+                                        "type": "string"
+                                      },
+                                      "sources": {
+                                        "items": {
+                                          "additionalProperties": false,
+                                          "properties": {
+                                            "count": {
+                                              "type": "integer"
+                                            },
+                                            "test_id": {
+                                              "pattern": "^[a-f0-9]{24}$",
+                                              "type": "string"
+                                            }
+                                          },
+                                          "type": "object"
+                                        },
+                                        "type": "array"
+                                      }
+                                    },
+                                    "type": "object"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "multitest_mode": {
+                                "type": "string"
                               }
                             },
                             "type": "object"
@@ -33455,6 +33525,41 @@
                               },
                               "updated_by": {
                                 "type": "integer"
+                              },
+                              "multitest": {
+                                "anyOf": [
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "mode": {
+                                        "type": "string"
+                                      },
+                                      "sources": {
+                                        "items": {
+                                          "additionalProperties": false,
+                                          "properties": {
+                                            "count": {
+                                              "type": "integer"
+                                            },
+                                            "test_id": {
+                                              "pattern": "^[a-f0-9]{24}$",
+                                              "type": "string"
+                                            }
+                                          },
+                                          "type": "object"
+                                        },
+                                        "type": "array"
+                                      }
+                                    },
+                                    "type": "object"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "multitest_mode": {
+                                "type": "string"
                               }
                             },
                             "type": "object"
@@ -39436,6 +39541,41 @@
                         },
                         "updated_by": {
                           "type": "integer"
+                        },
+                        "multitest": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "mode": {
+                                  "type": "string"
+                                },
+                                "sources": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "count": {
+                                        "type": "integer"
+                                      },
+                                      "test_id": {
+                                        "pattern": "^[a-f0-9]{24}$",
+                                        "type": "string"
+                                      }
+                                    },
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                }
+                              },
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "multitest_mode": {
+                          "type": "string"
                         }
                       },
                       "type": "object"
@@ -39662,6 +39802,41 @@
                         },
                         "updated_by": {
                           "type": "integer"
+                        },
+                        "multitest": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "mode": {
+                                  "type": "string"
+                                },
+                                "sources": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "count": {
+                                        "type": "integer"
+                                      },
+                                      "test_id": {
+                                        "pattern": "^[a-f0-9]{24}$",
+                                        "type": "string"
+                                      }
+                                    },
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                }
+                              },
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "multitest_mode": {
+                          "type": "string"
                         }
                       },
                       "type": "object"
@@ -39888,6 +40063,41 @@
                         },
                         "updated_by": {
                           "type": "integer"
+                        },
+                        "multitest": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "mode": {
+                                  "type": "string"
+                                },
+                                "sources": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "count": {
+                                        "type": "integer"
+                                      },
+                                      "test_id": {
+                                        "pattern": "^[a-f0-9]{24}$",
+                                        "type": "string"
+                                      }
+                                    },
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                }
+                              },
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "multitest_mode": {
+                          "type": "string"
                         }
                       },
                       "type": "object"
@@ -47799,6 +48009,14 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "description": "Обычные внутренние тесты выбранного подразделения для редактора мультитеста",
+            "in": "query",
+            "name": "source_only",
+            "schema": {
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -48971,6 +49189,41 @@
                         },
                         "updated_by": {
                           "type": "integer"
+                        },
+                        "multitest": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "mode": {
+                                  "type": "string"
+                                },
+                                "sources": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "count": {
+                                        "type": "integer"
+                                      },
+                                      "test_id": {
+                                        "pattern": "^[a-f0-9]{24}$",
+                                        "type": "string"
+                                      }
+                                    },
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                }
+                              },
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "multitest_mode": {
+                          "type": "string"
                         }
                       },
                       "type": "object"
@@ -49197,6 +49450,41 @@
                         },
                         "updated_by": {
                           "type": "integer"
+                        },
+                        "multitest": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "mode": {
+                                  "type": "string"
+                                },
+                                "sources": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "count": {
+                                        "type": "integer"
+                                      },
+                                      "test_id": {
+                                        "pattern": "^[a-f0-9]{24}$",
+                                        "type": "string"
+                                      }
+                                    },
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                }
+                              },
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "multitest_mode": {
+                          "type": "string"
                         }
                       },
                       "type": "object"
@@ -49423,6 +49711,41 @@
                         },
                         "updated_by": {
                           "type": "integer"
+                        },
+                        "multitest": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "mode": {
+                                  "type": "string"
+                                },
+                                "sources": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "count": {
+                                        "type": "integer"
+                                      },
+                                      "test_id": {
+                                        "pattern": "^[a-f0-9]{24}$",
+                                        "type": "string"
+                                      }
+                                    },
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                }
+                              },
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "multitest_mode": {
+                          "type": "string"
                         }
                       },
                       "type": "object"
@@ -50596,6 +50919,41 @@
                         },
                         "updated_by": {
                           "type": "integer"
+                        },
+                        "multitest": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "mode": {
+                                  "type": "string"
+                                },
+                                "sources": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "count": {
+                                        "type": "integer"
+                                      },
+                                      "test_id": {
+                                        "pattern": "^[a-f0-9]{24}$",
+                                        "type": "string"
+                                      }
+                                    },
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                }
+                              },
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "multitest_mode": {
+                          "type": "string"
                         }
                       },
                       "type": "object"
@@ -50822,6 +51180,41 @@
                         },
                         "updated_by": {
                           "type": "integer"
+                        },
+                        "multitest": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "mode": {
+                                  "type": "string"
+                                },
+                                "sources": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "count": {
+                                        "type": "integer"
+                                      },
+                                      "test_id": {
+                                        "pattern": "^[a-f0-9]{24}$",
+                                        "type": "string"
+                                      }
+                                    },
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                }
+                              },
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "multitest_mode": {
+                          "type": "string"
                         }
                       },
                       "type": "object"
@@ -51048,6 +51441,41 @@
                         },
                         "updated_by": {
                           "type": "integer"
+                        },
+                        "multitest": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "mode": {
+                                  "type": "string"
+                                },
+                                "sources": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "count": {
+                                        "type": "integer"
+                                      },
+                                      "test_id": {
+                                        "pattern": "^[a-f0-9]{24}$",
+                                        "type": "string"
+                                      }
+                                    },
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                }
+                              },
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "multitest_mode": {
+                          "type": "string"
                         }
                       },
                       "type": "object"
@@ -52673,6 +53101,41 @@
                         },
                         "updated_by": {
                           "type": "integer"
+                        },
+                        "multitest": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "mode": {
+                                  "type": "string"
+                                },
+                                "sources": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "count": {
+                                        "type": "integer"
+                                      },
+                                      "test_id": {
+                                        "pattern": "^[a-f0-9]{24}$",
+                                        "type": "string"
+                                      }
+                                    },
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                }
+                              },
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "multitest_mode": {
+                          "type": "string"
                         }
                       },
                       "type": "object"
@@ -52899,6 +53362,41 @@
                         },
                         "updated_by": {
                           "type": "integer"
+                        },
+                        "multitest": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "mode": {
+                                  "type": "string"
+                                },
+                                "sources": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "count": {
+                                        "type": "integer"
+                                      },
+                                      "test_id": {
+                                        "pattern": "^[a-f0-9]{24}$",
+                                        "type": "string"
+                                      }
+                                    },
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                }
+                              },
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "multitest_mode": {
+                          "type": "string"
                         }
                       },
                       "type": "object"
@@ -53125,6 +53623,41 @@
                         },
                         "updated_by": {
                           "type": "integer"
+                        },
+                        "multitest": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "mode": {
+                                  "type": "string"
+                                },
+                                "sources": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "count": {
+                                        "type": "integer"
+                                      },
+                                      "test_id": {
+                                        "pattern": "^[a-f0-9]{24}$",
+                                        "type": "string"
+                                      }
+                                    },
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                }
+                              },
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "multitest_mode": {
+                          "type": "string"
                         }
                       },
                       "type": "object"
@@ -54383,6 +54916,41 @@
                         },
                         "updated_by": {
                           "type": "integer"
+                        },
+                        "multitest": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "mode": {
+                                  "type": "string"
+                                },
+                                "sources": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "count": {
+                                        "type": "integer"
+                                      },
+                                      "test_id": {
+                                        "pattern": "^[a-f0-9]{24}$",
+                                        "type": "string"
+                                      }
+                                    },
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                }
+                              },
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "multitest_mode": {
+                          "type": "string"
                         }
                       },
                       "type": "object"
@@ -54609,6 +55177,41 @@
                         },
                         "updated_by": {
                           "type": "integer"
+                        },
+                        "multitest": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "mode": {
+                                  "type": "string"
+                                },
+                                "sources": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "count": {
+                                        "type": "integer"
+                                      },
+                                      "test_id": {
+                                        "pattern": "^[a-f0-9]{24}$",
+                                        "type": "string"
+                                      }
+                                    },
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                }
+                              },
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "multitest_mode": {
+                          "type": "string"
                         }
                       },
                       "type": "object"
@@ -54835,6 +55438,41 @@
                         },
                         "updated_by": {
                           "type": "integer"
+                        },
+                        "multitest": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "mode": {
+                                  "type": "string"
+                                },
+                                "sources": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "count": {
+                                        "type": "integer"
+                                      },
+                                      "test_id": {
+                                        "pattern": "^[a-f0-9]{24}$",
+                                        "type": "string"
+                                      }
+                                    },
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                }
+                              },
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "multitest_mode": {
+                          "type": "string"
                         }
                       },
                       "type": "object"
@@ -57049,6 +57687,41 @@
                         },
                         "updated_by": {
                           "type": "integer"
+                        },
+                        "multitest": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "mode": {
+                                  "type": "string"
+                                },
+                                "sources": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "count": {
+                                        "type": "integer"
+                                      },
+                                      "test_id": {
+                                        "pattern": "^[a-f0-9]{24}$",
+                                        "type": "string"
+                                      }
+                                    },
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                }
+                              },
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "multitest_mode": {
+                          "type": "string"
                         }
                       },
                       "type": "object"
@@ -57275,6 +57948,41 @@
                         },
                         "updated_by": {
                           "type": "integer"
+                        },
+                        "multitest": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "mode": {
+                                  "type": "string"
+                                },
+                                "sources": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "count": {
+                                        "type": "integer"
+                                      },
+                                      "test_id": {
+                                        "pattern": "^[a-f0-9]{24}$",
+                                        "type": "string"
+                                      }
+                                    },
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                }
+                              },
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "multitest_mode": {
+                          "type": "string"
                         }
                       },
                       "type": "object"
@@ -57501,6 +58209,41 @@
                         },
                         "updated_by": {
                           "type": "integer"
+                        },
+                        "multitest": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "mode": {
+                                  "type": "string"
+                                },
+                                "sources": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "count": {
+                                        "type": "integer"
+                                      },
+                                      "test_id": {
+                                        "pattern": "^[a-f0-9]{24}$",
+                                        "type": "string"
+                                      }
+                                    },
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                }
+                              },
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "multitest_mode": {
+                          "type": "string"
                         }
                       },
                       "type": "object"
@@ -57987,6 +58730,41 @@
                         },
                         "updated_by": {
                           "type": "integer"
+                        },
+                        "multitest": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "mode": {
+                                  "type": "string"
+                                },
+                                "sources": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "count": {
+                                        "type": "integer"
+                                      },
+                                      "test_id": {
+                                        "pattern": "^[a-f0-9]{24}$",
+                                        "type": "string"
+                                      }
+                                    },
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                }
+                              },
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "multitest_mode": {
+                          "type": "string"
                         }
                       },
                       "type": "object"
@@ -58213,6 +58991,41 @@
                         },
                         "updated_by": {
                           "type": "integer"
+                        },
+                        "multitest": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "mode": {
+                                  "type": "string"
+                                },
+                                "sources": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "count": {
+                                        "type": "integer"
+                                      },
+                                      "test_id": {
+                                        "pattern": "^[a-f0-9]{24}$",
+                                        "type": "string"
+                                      }
+                                    },
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                }
+                              },
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "multitest_mode": {
+                          "type": "string"
                         }
                       },
                       "type": "object"
@@ -58439,6 +59252,41 @@
                         },
                         "updated_by": {
                           "type": "integer"
+                        },
+                        "multitest": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "mode": {
+                                  "type": "string"
+                                },
+                                "sources": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "count": {
+                                        "type": "integer"
+                                      },
+                                      "test_id": {
+                                        "pattern": "^[a-f0-9]{24}$",
+                                        "type": "string"
+                                      }
+                                    },
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                }
+                              },
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "multitest_mode": {
+                          "type": "string"
                         }
                       },
                       "type": "object"
@@ -58883,6 +59731,41 @@
                         },
                         "updated_by": {
                           "type": "integer"
+                        },
+                        "multitest": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "mode": {
+                                  "type": "string"
+                                },
+                                "sources": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "count": {
+                                        "type": "integer"
+                                      },
+                                      "test_id": {
+                                        "pattern": "^[a-f0-9]{24}$",
+                                        "type": "string"
+                                      }
+                                    },
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                }
+                              },
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "multitest_mode": {
+                          "type": "string"
                         }
                       },
                       "type": "object"
@@ -59109,6 +59992,41 @@
                         },
                         "updated_by": {
                           "type": "integer"
+                        },
+                        "multitest": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "mode": {
+                                  "type": "string"
+                                },
+                                "sources": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "count": {
+                                        "type": "integer"
+                                      },
+                                      "test_id": {
+                                        "pattern": "^[a-f0-9]{24}$",
+                                        "type": "string"
+                                      }
+                                    },
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                }
+                              },
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "multitest_mode": {
+                          "type": "string"
                         }
                       },
                       "type": "object"
@@ -59335,6 +60253,41 @@
                         },
                         "updated_by": {
                           "type": "integer"
+                        },
+                        "multitest": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "mode": {
+                                  "type": "string"
+                                },
+                                "sources": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "count": {
+                                        "type": "integer"
+                                      },
+                                      "test_id": {
+                                        "pattern": "^[a-f0-9]{24}$",
+                                        "type": "string"
+                                      }
+                                    },
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                }
+                              },
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "multitest_mode": {
+                          "type": "string"
                         }
                       },
                       "type": "object"
@@ -59779,6 +60732,41 @@
                         },
                         "updated_by": {
                           "type": "integer"
+                        },
+                        "multitest": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "mode": {
+                                  "type": "string"
+                                },
+                                "sources": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "count": {
+                                        "type": "integer"
+                                      },
+                                      "test_id": {
+                                        "pattern": "^[a-f0-9]{24}$",
+                                        "type": "string"
+                                      }
+                                    },
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                }
+                              },
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "multitest_mode": {
+                          "type": "string"
                         }
                       },
                       "type": "object"
@@ -60005,6 +60993,41 @@
                         },
                         "updated_by": {
                           "type": "integer"
+                        },
+                        "multitest": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "mode": {
+                                  "type": "string"
+                                },
+                                "sources": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "count": {
+                                        "type": "integer"
+                                      },
+                                      "test_id": {
+                                        "pattern": "^[a-f0-9]{24}$",
+                                        "type": "string"
+                                      }
+                                    },
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                }
+                              },
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "multitest_mode": {
+                          "type": "string"
                         }
                       },
                       "type": "object"
@@ -60231,6 +61254,41 @@
                         },
                         "updated_by": {
                           "type": "integer"
+                        },
+                        "multitest": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "mode": {
+                                  "type": "string"
+                                },
+                                "sources": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "count": {
+                                        "type": "integer"
+                                      },
+                                      "test_id": {
+                                        "pattern": "^[a-f0-9]{24}$",
+                                        "type": "string"
+                                      }
+                                    },
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                }
+                              },
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "multitest_mode": {
+                          "type": "string"
                         }
                       },
                       "type": "object"
@@ -78012,6 +79070,9 @@
                               },
                               "title": {
                                 "type": "string"
+                              },
+                              "multitest_mode": {
+                                "type": "string"
                               }
                             },
                             "type": "object"
@@ -78281,6 +79342,9 @@
                                 "type": "integer"
                               },
                               "title": {
+                                "type": "string"
+                              },
+                              "multitest_mode": {
                                 "type": "string"
                               }
                             },
@@ -78552,6 +79616,9 @@
                               },
                               "title": {
                                 "type": "string"
+                              },
+                              "multitest_mode": {
+                                "type": "string"
                               }
                             },
                             "type": "object"
@@ -78747,6 +79814,2172 @@
           }
         ],
         "summary": "Компактный каталог ученика: доступ, попытка и результат; фильтры и единая пагинация официальных и внешних тестов на сервере",
+        "description": " Организация и подразделение берутся из BFF session. Изменения требуют Origin http://127.0.0.1:3001; устаревший контекст получает409."
+      }
+    },
+    "/bff/tests/multitests": {
+      "post": {
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 16,
+              "pattern": "^[A-Za-z0-9_-]+$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CPM-Request",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "const": "1"
+            }
+          },
+          {
+            "name": "X-CPM-Context",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "definition": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "mode": {
+                        "type": "string"
+                      },
+                      "sources": {
+                        "items": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "count": {
+                              "type": "integer"
+                            },
+                            "test_id": {
+                              "pattern": "^[a-f0-9]{24}$",
+                              "type": "string"
+                            }
+                          },
+                          "type": "object"
+                        },
+                        "type": "array"
+                      }
+                    },
+                    "type": "object"
+                  },
+                  "description": {
+                    "type": "string"
+                  },
+                  "direction_id": {
+                    "type": "integer"
+                  },
+                  "expected_revision": {
+                    "type": "integer"
+                  },
+                  "settings": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "answers_visible": {
+                        "type": "boolean"
+                      },
+                      "end_at": {
+                        "anyOf": [
+                          {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "passing_score": {
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "published": {
+                        "type": "boolean"
+                      },
+                      "question_limit": {
+                        "anyOf": [
+                          {
+                            "type": "integer"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "start_at": {
+                        "anyOf": [
+                          {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "time_limit_minutes": {
+                        "type": "integer"
+                      }
+                    },
+                    "type": "object"
+                  },
+                  "title": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "actions": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "can_archive": {
+                              "type": "boolean"
+                            },
+                            "can_attach": {
+                              "type": "boolean"
+                            },
+                            "can_copy": {
+                              "type": "boolean"
+                            },
+                            "can_detach": {
+                              "type": "boolean"
+                            },
+                            "can_edit_metadata": {
+                              "type": "boolean"
+                            },
+                            "can_edit_settings": {
+                              "type": "boolean"
+                            },
+                            "can_manage_bank": {
+                              "type": "boolean"
+                            }
+                          },
+                          "type": "object"
+                        },
+                        "bank_available": {
+                          "type": "boolean"
+                        },
+                        "content_version_id": {
+                          "pattern": "^[a-f0-9]{24}$",
+                          "type": "string"
+                        },
+                        "created_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "created_by": {
+                          "type": "integer"
+                        },
+                        "description": {
+                          "type": "string"
+                        },
+                        "direction_active": {
+                          "type": "boolean"
+                        },
+                        "direction_id": {
+                          "type": "integer"
+                        },
+                        "direction_name": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "pattern": "^[a-f0-9]{24}$",
+                          "type": "string"
+                        },
+                        "is_archived": {
+                          "type": "boolean"
+                        },
+                        "is_attached": {
+                          "type": "boolean"
+                        },
+                        "is_owner": {
+                          "type": "boolean"
+                        },
+                        "multitest": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "mode": {
+                                  "type": "string"
+                                },
+                                "sources": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "count": {
+                                        "type": "integer"
+                                      },
+                                      "test_id": {
+                                        "pattern": "^[a-f0-9]{24}$",
+                                        "type": "string"
+                                      }
+                                    },
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                }
+                              },
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "multitest_mode": {
+                          "type": "string"
+                        },
+                        "organization_id": {
+                          "type": "integer"
+                        },
+                        "origin": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "copied_at": {
+                                  "format": "date-time",
+                                  "type": "string"
+                                },
+                                "division_id": {
+                                  "type": "integer"
+                                },
+                                "source_revision": {
+                                  "type": "integer"
+                                },
+                                "test_id": {
+                                  "pattern": "^[a-f0-9]{24}$",
+                                  "type": "string"
+                                }
+                              },
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "owner_division_id": {
+                          "type": "integer"
+                        },
+                        "owner_division_name": {
+                          "type": "string"
+                        },
+                        "placements": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "added_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "added_by": {
+                                "type": "integer"
+                              },
+                              "division_id": {
+                                "type": "integer"
+                              },
+                              "settings": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "answers_visible": {
+                                    "type": "boolean"
+                                  },
+                                  "end_at": {
+                                    "anyOf": [
+                                      {
+                                        "format": "date-time",
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "passing_score": {
+                                    "anyOf": [
+                                      {
+                                        "type": "number"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "published": {
+                                    "type": "boolean"
+                                  },
+                                  "question_limit": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "start_at": {
+                                    "anyOf": [
+                                      {
+                                        "format": "date-time",
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "time_limit_minutes": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "type": "object"
+                              },
+                              "updated_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "updated_by": {
+                                "type": "integer"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "question_count": {
+                          "type": "integer"
+                        },
+                        "revision": {
+                          "type": "integer"
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "updated_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "updated_by": {
+                          "type": "integer"
+                        }
+                      },
+                      "type": "object"
+                    },
+                    "status": {
+                      "const": true
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Результат операции"
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "actions": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "can_archive": {
+                              "type": "boolean"
+                            },
+                            "can_attach": {
+                              "type": "boolean"
+                            },
+                            "can_copy": {
+                              "type": "boolean"
+                            },
+                            "can_detach": {
+                              "type": "boolean"
+                            },
+                            "can_edit_metadata": {
+                              "type": "boolean"
+                            },
+                            "can_edit_settings": {
+                              "type": "boolean"
+                            },
+                            "can_manage_bank": {
+                              "type": "boolean"
+                            }
+                          },
+                          "type": "object"
+                        },
+                        "bank_available": {
+                          "type": "boolean"
+                        },
+                        "content_version_id": {
+                          "pattern": "^[a-f0-9]{24}$",
+                          "type": "string"
+                        },
+                        "created_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "created_by": {
+                          "type": "integer"
+                        },
+                        "description": {
+                          "type": "string"
+                        },
+                        "direction_active": {
+                          "type": "boolean"
+                        },
+                        "direction_id": {
+                          "type": "integer"
+                        },
+                        "direction_name": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "pattern": "^[a-f0-9]{24}$",
+                          "type": "string"
+                        },
+                        "is_archived": {
+                          "type": "boolean"
+                        },
+                        "is_attached": {
+                          "type": "boolean"
+                        },
+                        "is_owner": {
+                          "type": "boolean"
+                        },
+                        "multitest": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "mode": {
+                                  "type": "string"
+                                },
+                                "sources": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "count": {
+                                        "type": "integer"
+                                      },
+                                      "test_id": {
+                                        "pattern": "^[a-f0-9]{24}$",
+                                        "type": "string"
+                                      }
+                                    },
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                }
+                              },
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "multitest_mode": {
+                          "type": "string"
+                        },
+                        "organization_id": {
+                          "type": "integer"
+                        },
+                        "origin": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "copied_at": {
+                                  "format": "date-time",
+                                  "type": "string"
+                                },
+                                "division_id": {
+                                  "type": "integer"
+                                },
+                                "source_revision": {
+                                  "type": "integer"
+                                },
+                                "test_id": {
+                                  "pattern": "^[a-f0-9]{24}$",
+                                  "type": "string"
+                                }
+                              },
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "owner_division_id": {
+                          "type": "integer"
+                        },
+                        "owner_division_name": {
+                          "type": "string"
+                        },
+                        "placements": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "added_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "added_by": {
+                                "type": "integer"
+                              },
+                              "division_id": {
+                                "type": "integer"
+                              },
+                              "settings": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "answers_visible": {
+                                    "type": "boolean"
+                                  },
+                                  "end_at": {
+                                    "anyOf": [
+                                      {
+                                        "format": "date-time",
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "passing_score": {
+                                    "anyOf": [
+                                      {
+                                        "type": "number"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "published": {
+                                    "type": "boolean"
+                                  },
+                                  "question_limit": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "start_at": {
+                                    "anyOf": [
+                                      {
+                                        "format": "date-time",
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "time_limit_minutes": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "type": "object"
+                              },
+                              "updated_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "updated_by": {
+                                "type": "integer"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "question_count": {
+                          "type": "integer"
+                        },
+                        "revision": {
+                          "type": "integer"
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "updated_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "updated_by": {
+                          "type": "integer"
+                        }
+                      },
+                      "type": "object"
+                    },
+                    "status": {
+                      "const": true
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Результат операции"
+          },
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "actions": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "can_archive": {
+                              "type": "boolean"
+                            },
+                            "can_attach": {
+                              "type": "boolean"
+                            },
+                            "can_copy": {
+                              "type": "boolean"
+                            },
+                            "can_detach": {
+                              "type": "boolean"
+                            },
+                            "can_edit_metadata": {
+                              "type": "boolean"
+                            },
+                            "can_edit_settings": {
+                              "type": "boolean"
+                            },
+                            "can_manage_bank": {
+                              "type": "boolean"
+                            }
+                          },
+                          "type": "object"
+                        },
+                        "bank_available": {
+                          "type": "boolean"
+                        },
+                        "content_version_id": {
+                          "pattern": "^[a-f0-9]{24}$",
+                          "type": "string"
+                        },
+                        "created_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "created_by": {
+                          "type": "integer"
+                        },
+                        "description": {
+                          "type": "string"
+                        },
+                        "direction_active": {
+                          "type": "boolean"
+                        },
+                        "direction_id": {
+                          "type": "integer"
+                        },
+                        "direction_name": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "pattern": "^[a-f0-9]{24}$",
+                          "type": "string"
+                        },
+                        "is_archived": {
+                          "type": "boolean"
+                        },
+                        "is_attached": {
+                          "type": "boolean"
+                        },
+                        "is_owner": {
+                          "type": "boolean"
+                        },
+                        "multitest": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "mode": {
+                                  "type": "string"
+                                },
+                                "sources": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "count": {
+                                        "type": "integer"
+                                      },
+                                      "test_id": {
+                                        "pattern": "^[a-f0-9]{24}$",
+                                        "type": "string"
+                                      }
+                                    },
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                }
+                              },
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "multitest_mode": {
+                          "type": "string"
+                        },
+                        "organization_id": {
+                          "type": "integer"
+                        },
+                        "origin": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "copied_at": {
+                                  "format": "date-time",
+                                  "type": "string"
+                                },
+                                "division_id": {
+                                  "type": "integer"
+                                },
+                                "source_revision": {
+                                  "type": "integer"
+                                },
+                                "test_id": {
+                                  "pattern": "^[a-f0-9]{24}$",
+                                  "type": "string"
+                                }
+                              },
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "owner_division_id": {
+                          "type": "integer"
+                        },
+                        "owner_division_name": {
+                          "type": "string"
+                        },
+                        "placements": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "added_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "added_by": {
+                                "type": "integer"
+                              },
+                              "division_id": {
+                                "type": "integer"
+                              },
+                              "settings": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "answers_visible": {
+                                    "type": "boolean"
+                                  },
+                                  "end_at": {
+                                    "anyOf": [
+                                      {
+                                        "format": "date-time",
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "passing_score": {
+                                    "anyOf": [
+                                      {
+                                        "type": "number"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "published": {
+                                    "type": "boolean"
+                                  },
+                                  "question_limit": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "start_at": {
+                                    "anyOf": [
+                                      {
+                                        "format": "date-time",
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "time_limit_minutes": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "type": "object"
+                              },
+                              "updated_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "updated_by": {
+                                "type": "integer"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "question_count": {
+                          "type": "integer"
+                        },
+                        "revision": {
+                          "type": "integer"
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "updated_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "updated_by": {
+                          "type": "integer"
+                        }
+                      },
+                      "type": "object"
+                    },
+                    "status": {
+                      "const": true
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Результат операции"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "boolean"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Неверный ввод"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "boolean"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Недействующий токен"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "boolean"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Недостаточно прав"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "boolean"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Объект отсутствует/чужой"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "boolean"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Конфликт ревизии/идемпотентности/состояния"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "boolean"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Требуется JSON"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "boolean"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Ошибка сохранения"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "boolean"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Зависимость недоступна; доступ закрыт"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Создать мультитест",
+        "description": " Организация и подразделение берутся из BFF session. Изменения требуют Origin http://127.0.0.1:3001; устаревший контекст получает409."
+      }
+    },
+    "/bff/tests/multitests/{test}": {
+      "put": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "test",
+            "required": true,
+            "schema": {
+              "pattern": "^[a-fA-F0-9]{24}$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CPM-Request",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "const": "1"
+            }
+          },
+          {
+            "name": "X-CPM-Context",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "definition": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "mode": {
+                        "type": "string"
+                      },
+                      "sources": {
+                        "items": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "count": {
+                              "type": "integer"
+                            },
+                            "test_id": {
+                              "pattern": "^[a-f0-9]{24}$",
+                              "type": "string"
+                            }
+                          },
+                          "type": "object"
+                        },
+                        "type": "array"
+                      }
+                    },
+                    "type": "object"
+                  },
+                  "description": {
+                    "type": "string"
+                  },
+                  "direction_id": {
+                    "type": "integer"
+                  },
+                  "expected_revision": {
+                    "type": "integer"
+                  },
+                  "settings": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "answers_visible": {
+                        "type": "boolean"
+                      },
+                      "end_at": {
+                        "anyOf": [
+                          {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "passing_score": {
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "published": {
+                        "type": "boolean"
+                      },
+                      "question_limit": {
+                        "anyOf": [
+                          {
+                            "type": "integer"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "start_at": {
+                        "anyOf": [
+                          {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "time_limit_minutes": {
+                        "type": "integer"
+                      }
+                    },
+                    "type": "object"
+                  },
+                  "title": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "actions": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "can_archive": {
+                              "type": "boolean"
+                            },
+                            "can_attach": {
+                              "type": "boolean"
+                            },
+                            "can_copy": {
+                              "type": "boolean"
+                            },
+                            "can_detach": {
+                              "type": "boolean"
+                            },
+                            "can_edit_metadata": {
+                              "type": "boolean"
+                            },
+                            "can_edit_settings": {
+                              "type": "boolean"
+                            },
+                            "can_manage_bank": {
+                              "type": "boolean"
+                            }
+                          },
+                          "type": "object"
+                        },
+                        "bank_available": {
+                          "type": "boolean"
+                        },
+                        "content_version_id": {
+                          "pattern": "^[a-f0-9]{24}$",
+                          "type": "string"
+                        },
+                        "created_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "created_by": {
+                          "type": "integer"
+                        },
+                        "description": {
+                          "type": "string"
+                        },
+                        "direction_active": {
+                          "type": "boolean"
+                        },
+                        "direction_id": {
+                          "type": "integer"
+                        },
+                        "direction_name": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "pattern": "^[a-f0-9]{24}$",
+                          "type": "string"
+                        },
+                        "is_archived": {
+                          "type": "boolean"
+                        },
+                        "is_attached": {
+                          "type": "boolean"
+                        },
+                        "is_owner": {
+                          "type": "boolean"
+                        },
+                        "multitest": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "mode": {
+                                  "type": "string"
+                                },
+                                "sources": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "count": {
+                                        "type": "integer"
+                                      },
+                                      "test_id": {
+                                        "pattern": "^[a-f0-9]{24}$",
+                                        "type": "string"
+                                      }
+                                    },
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                }
+                              },
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "multitest_mode": {
+                          "type": "string"
+                        },
+                        "organization_id": {
+                          "type": "integer"
+                        },
+                        "origin": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "copied_at": {
+                                  "format": "date-time",
+                                  "type": "string"
+                                },
+                                "division_id": {
+                                  "type": "integer"
+                                },
+                                "source_revision": {
+                                  "type": "integer"
+                                },
+                                "test_id": {
+                                  "pattern": "^[a-f0-9]{24}$",
+                                  "type": "string"
+                                }
+                              },
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "owner_division_id": {
+                          "type": "integer"
+                        },
+                        "owner_division_name": {
+                          "type": "string"
+                        },
+                        "placements": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "added_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "added_by": {
+                                "type": "integer"
+                              },
+                              "division_id": {
+                                "type": "integer"
+                              },
+                              "settings": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "answers_visible": {
+                                    "type": "boolean"
+                                  },
+                                  "end_at": {
+                                    "anyOf": [
+                                      {
+                                        "format": "date-time",
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "passing_score": {
+                                    "anyOf": [
+                                      {
+                                        "type": "number"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "published": {
+                                    "type": "boolean"
+                                  },
+                                  "question_limit": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "start_at": {
+                                    "anyOf": [
+                                      {
+                                        "format": "date-time",
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "time_limit_minutes": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "type": "object"
+                              },
+                              "updated_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "updated_by": {
+                                "type": "integer"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "question_count": {
+                          "type": "integer"
+                        },
+                        "revision": {
+                          "type": "integer"
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "updated_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "updated_by": {
+                          "type": "integer"
+                        }
+                      },
+                      "type": "object"
+                    },
+                    "status": {
+                      "const": true
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Результат операции"
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "actions": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "can_archive": {
+                              "type": "boolean"
+                            },
+                            "can_attach": {
+                              "type": "boolean"
+                            },
+                            "can_copy": {
+                              "type": "boolean"
+                            },
+                            "can_detach": {
+                              "type": "boolean"
+                            },
+                            "can_edit_metadata": {
+                              "type": "boolean"
+                            },
+                            "can_edit_settings": {
+                              "type": "boolean"
+                            },
+                            "can_manage_bank": {
+                              "type": "boolean"
+                            }
+                          },
+                          "type": "object"
+                        },
+                        "bank_available": {
+                          "type": "boolean"
+                        },
+                        "content_version_id": {
+                          "pattern": "^[a-f0-9]{24}$",
+                          "type": "string"
+                        },
+                        "created_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "created_by": {
+                          "type": "integer"
+                        },
+                        "description": {
+                          "type": "string"
+                        },
+                        "direction_active": {
+                          "type": "boolean"
+                        },
+                        "direction_id": {
+                          "type": "integer"
+                        },
+                        "direction_name": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "pattern": "^[a-f0-9]{24}$",
+                          "type": "string"
+                        },
+                        "is_archived": {
+                          "type": "boolean"
+                        },
+                        "is_attached": {
+                          "type": "boolean"
+                        },
+                        "is_owner": {
+                          "type": "boolean"
+                        },
+                        "multitest": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "mode": {
+                                  "type": "string"
+                                },
+                                "sources": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "count": {
+                                        "type": "integer"
+                                      },
+                                      "test_id": {
+                                        "pattern": "^[a-f0-9]{24}$",
+                                        "type": "string"
+                                      }
+                                    },
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                }
+                              },
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "multitest_mode": {
+                          "type": "string"
+                        },
+                        "organization_id": {
+                          "type": "integer"
+                        },
+                        "origin": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "copied_at": {
+                                  "format": "date-time",
+                                  "type": "string"
+                                },
+                                "division_id": {
+                                  "type": "integer"
+                                },
+                                "source_revision": {
+                                  "type": "integer"
+                                },
+                                "test_id": {
+                                  "pattern": "^[a-f0-9]{24}$",
+                                  "type": "string"
+                                }
+                              },
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "owner_division_id": {
+                          "type": "integer"
+                        },
+                        "owner_division_name": {
+                          "type": "string"
+                        },
+                        "placements": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "added_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "added_by": {
+                                "type": "integer"
+                              },
+                              "division_id": {
+                                "type": "integer"
+                              },
+                              "settings": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "answers_visible": {
+                                    "type": "boolean"
+                                  },
+                                  "end_at": {
+                                    "anyOf": [
+                                      {
+                                        "format": "date-time",
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "passing_score": {
+                                    "anyOf": [
+                                      {
+                                        "type": "number"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "published": {
+                                    "type": "boolean"
+                                  },
+                                  "question_limit": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "start_at": {
+                                    "anyOf": [
+                                      {
+                                        "format": "date-time",
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "time_limit_minutes": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "type": "object"
+                              },
+                              "updated_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "updated_by": {
+                                "type": "integer"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "question_count": {
+                          "type": "integer"
+                        },
+                        "revision": {
+                          "type": "integer"
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "updated_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "updated_by": {
+                          "type": "integer"
+                        }
+                      },
+                      "type": "object"
+                    },
+                    "status": {
+                      "const": true
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Результат операции"
+          },
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "actions": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "can_archive": {
+                              "type": "boolean"
+                            },
+                            "can_attach": {
+                              "type": "boolean"
+                            },
+                            "can_copy": {
+                              "type": "boolean"
+                            },
+                            "can_detach": {
+                              "type": "boolean"
+                            },
+                            "can_edit_metadata": {
+                              "type": "boolean"
+                            },
+                            "can_edit_settings": {
+                              "type": "boolean"
+                            },
+                            "can_manage_bank": {
+                              "type": "boolean"
+                            }
+                          },
+                          "type": "object"
+                        },
+                        "bank_available": {
+                          "type": "boolean"
+                        },
+                        "content_version_id": {
+                          "pattern": "^[a-f0-9]{24}$",
+                          "type": "string"
+                        },
+                        "created_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "created_by": {
+                          "type": "integer"
+                        },
+                        "description": {
+                          "type": "string"
+                        },
+                        "direction_active": {
+                          "type": "boolean"
+                        },
+                        "direction_id": {
+                          "type": "integer"
+                        },
+                        "direction_name": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "pattern": "^[a-f0-9]{24}$",
+                          "type": "string"
+                        },
+                        "is_archived": {
+                          "type": "boolean"
+                        },
+                        "is_attached": {
+                          "type": "boolean"
+                        },
+                        "is_owner": {
+                          "type": "boolean"
+                        },
+                        "multitest": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "mode": {
+                                  "type": "string"
+                                },
+                                "sources": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "count": {
+                                        "type": "integer"
+                                      },
+                                      "test_id": {
+                                        "pattern": "^[a-f0-9]{24}$",
+                                        "type": "string"
+                                      }
+                                    },
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                }
+                              },
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "multitest_mode": {
+                          "type": "string"
+                        },
+                        "organization_id": {
+                          "type": "integer"
+                        },
+                        "origin": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "copied_at": {
+                                  "format": "date-time",
+                                  "type": "string"
+                                },
+                                "division_id": {
+                                  "type": "integer"
+                                },
+                                "source_revision": {
+                                  "type": "integer"
+                                },
+                                "test_id": {
+                                  "pattern": "^[a-f0-9]{24}$",
+                                  "type": "string"
+                                }
+                              },
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "owner_division_id": {
+                          "type": "integer"
+                        },
+                        "owner_division_name": {
+                          "type": "string"
+                        },
+                        "placements": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "added_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "added_by": {
+                                "type": "integer"
+                              },
+                              "division_id": {
+                                "type": "integer"
+                              },
+                              "settings": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "answers_visible": {
+                                    "type": "boolean"
+                                  },
+                                  "end_at": {
+                                    "anyOf": [
+                                      {
+                                        "format": "date-time",
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "passing_score": {
+                                    "anyOf": [
+                                      {
+                                        "type": "number"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "published": {
+                                    "type": "boolean"
+                                  },
+                                  "question_limit": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "start_at": {
+                                    "anyOf": [
+                                      {
+                                        "format": "date-time",
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "time_limit_minutes": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "type": "object"
+                              },
+                              "updated_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "updated_by": {
+                                "type": "integer"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "question_count": {
+                          "type": "integer"
+                        },
+                        "revision": {
+                          "type": "integer"
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "updated_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "updated_by": {
+                          "type": "integer"
+                        }
+                      },
+                      "type": "object"
+                    },
+                    "status": {
+                      "const": true
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Результат операции"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "boolean"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Неверный ввод"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "boolean"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Недействующий токен"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "boolean"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Недостаточно прав"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "boolean"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Объект отсутствует/чужой"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "boolean"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Конфликт ревизии/идемпотентности/состояния"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "boolean"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Требуется JSON"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "boolean"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Ошибка сохранения"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "boolean"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Зависимость недоступна; доступ закрыт"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Изменить мультитест",
         "description": " Организация и подразделение берутся из BFF session. Изменения требуют Origin http://127.0.0.1:3001; устаревший контекст получает409."
       }
     }

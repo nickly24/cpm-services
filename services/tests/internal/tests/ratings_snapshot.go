@@ -145,8 +145,8 @@ func (s mongoRatingSource) references(ctx context.Context, org int64, divisions 
 
 func ratingCatalogFilter(in RatingSnapshotRequest, from, until time.Time) bson.M {
 	return bson.M{
-		"organization_id": in.OrganizationID,
-		"is_archived":     bson.M{"$ne": true},
+		"organization_id": in.OrganizationID, "multitest": nil,
+		"is_archived": bson.M{"$ne": true},
 		"placements": bson.M{"$elemMatch": bson.M{
 			"division_id": in.DivisionID, "settings.published": true,
 			"settings.start_at": bson.M{"$gte": from, "$lt": until},

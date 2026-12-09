@@ -67,6 +67,7 @@ func catalogFilter(r *http.Request, a Actor, d int64, bank bool) (bson.M, int64,
 	}
 	filter := bson.M{"organization_id": a.OrganizationID}
 	if bank {
+		filter["multitest"] = nil
 		if !a.OrganizationAdmin {
 			visibility := bson.A{bson.M{"bank_available": true, "is_archived": false}}
 			if a.DivisionID != nil {
@@ -82,6 +83,12 @@ func catalogFilter(r *http.Request, a Actor, d int64, bank bool) (bson.M, int64,
 		}
 	}
 	query := r.URL.Query()
+	if query.Get("source_only") == "true" {
+		if bank || !a.Can(false) {
+			return nil, 0, 0, denied
+		}
+		filter["multitest"] = nil
+	}
 	if q := strings.TrimSpace(query.Get("q")); q != "" {
 		if !validText(q, 100, false) {
 			return nil, 0, 0, bad("invalid_search")
@@ -90,6 +97,10 @@ func catalogFilter(r *http.Request, a Actor, d int64, bank bool) (bson.M, int64,
 	}
 	for _, key := range []string{"direction_id", "owner_division_id"} {
 		if raw := query.Get(key); raw != "" {
+			if key == "direction_id" && raw == "-1" {
+				filter[key] = complexDirectionID
+				continue
+			}
 			n, e := numericID(raw)
 			if e != nil {
 				return nil, 0, 0, e
@@ -321,6 +332,9 @@ func (s *Server) setBank(r *http.Request, a Actor, _ int64) (any, int, error) {
 	if !doc.Editable(a) {
 		return nil, 0, denied
 	}
+	if doc.Multi != nil {
+		return nil, 0, conflict("multitest_editor_required")
+	}
 	if doc.Archived {
 		return nil, 0, conflict("test_archived")
 	}
@@ -376,6 +390,9 @@ func (s *Server) attach(r *http.Request, a Actor, d int64) (any, int, error) {
 	}
 	if !doc.Readable(a) {
 		return nil, 0, missing
+	}
+	if doc.Multi != nil {
+		return nil, 0, conflict("multitest_editor_required")
 	}
 	if doc.Archived {
 		return nil, 0, conflict("test_archived")
@@ -436,6 +453,9 @@ func (s *Server) copyTest(r *http.Request, a Actor, d int64) (any, int, error) {
 	if !source.Readable(a) {
 		return nil, 0, missing
 	}
+	if source.Multi != nil {
+		return nil, 0, conflict("multitest_editor_required")
+	}
 	if source.Archived {
 		return nil, 0, conflict("test_archived")
 	}
@@ -486,17 +506,29 @@ func (s *Server) settings(r *http.Request, a Actor, d int64) (any, int, error) {
 	if e = validateSettings(in.Settings); e != nil {
 		return nil, 0, e
 	}
-	if !validQuestionLimit(in.QuestionLimit, len(doc.Questions)) {
+	if doc.Multi != nil && in.QuestionLimit != nil {
 		return nil, 0, bad("invalid_question_limit")
 	}
-	if in.Published && len(doc.Questions) == 0 {
+	if doc.Multi != nil && in.Published {
+		if _, err := s.multiQuestions(r.Context(), doc, false); err != nil {
+			return nil, 0, err
+		}
+	}
+	if !validQuestionLimit(in.QuestionLimit, doc.questionCount()) {
+		return nil, 0, bad("invalid_question_limit")
+	}
+	if in.Published && doc.questionCount() == 0 {
 		return nil, 0, conflict("publication_requires_questions")
 	}
 	if e = checkRevision(doc.Revision, in.ExpectedRevision); e != nil {
 		return nil, 0, e
 	}
-	if e = s.activeReferences(r, a, doc.DirectionID, d); e != nil {
+	refs, e := s.testReferences(r.Context(), a.OrganizationID, []int64{d}, doc.DirectionID)
+	if e != nil {
 		return nil, 0, e
+	}
+	if !refs.Direction.Active || !refs.Divisions[0].Active {
+		return nil, 0, conflict("direction_archived")
 	}
 	p.Settings = in.Settings
 	if p.Settings.StartAt != nil {
@@ -562,7 +594,7 @@ func (s *Server) access(r *http.Request, a Actor, d int64) (any, int, error) {
 	if p == nil {
 		return nil, 0, missing
 	}
-	refs, e := s.Dependencies.References(r.Context(), a.OrganizationID, nil, &doc.DirectionID)
+	refs, e := s.testReferences(r.Context(), a.OrganizationID, nil, doc.DirectionID)
 	if e != nil {
 		return nil, 0, e
 	}

@@ -58,6 +58,9 @@ func (s *Server) initialContent(ctx context.Context, doc *Document, qs []Questio
 // The catalog CAS commits the version pointer, history membership and outbox together.
 // A failed CAS may leave an immutable orphan, which history never exposes.
 func (s *Server) saveContent(ctx context.Context, old, next Document, expected int64, a Actor) (Document, error) {
+	if old.Multi != nil {
+		return old, conflict("multitest_editor_required")
+	}
 	if reflect.DeepEqual(snapshot(old), snapshot(next)) {
 		return old, nil
 	}

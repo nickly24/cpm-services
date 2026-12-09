@@ -19,6 +19,8 @@ func testsRoute(method, tail string) (string, string) {
 	global := "/v1/tests/"
 	key := method + " " + tail
 	switch key {
+	case "POST multitests":
+		return division + "multitests", ""
 	case "GET bank":
 		return global + tail, ""
 	case "GET catalog", "POST catalog":
@@ -46,6 +48,9 @@ func testsRoute(method, tail string) (string, string) {
 	}
 	if len(parts) < 2 || !testIDPath.MatchString(parts[1]) {
 		return "", ""
+	}
+	if parts[0] == "multitests" && len(parts) == 2 && method == "PUT" {
+		return division + tail, ""
 	}
 	if parts[0] == "drafts" {
 		if len(parts) == 2 && (method == "GET" || method == "PUT" || method == "DELETE") || len(parts) == 3 && (parts[2] == "lock" && (method == "POST" || method == "DELETE") || parts[2] == "publish" && method == "POST") {
