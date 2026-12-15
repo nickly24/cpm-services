@@ -36,11 +36,11 @@ func TestFolderPermissionsAndScope(t *testing.T) {
 	}
 }
 func TestFoldersIntegration(t *testing.T) {
-	uri := os.Getenv("CPM_ADMIN_CATALOG_TEST_MONGO_URI")
+	uri := os.Getenv("CPM_FOLDERS_TEST_MONGO_URI")
 	if uri == "" {
 		t.Skip("dedicated localhost MongoDB required")
 	}
-	if uri != "mongodb://127.0.0.1:27320" {
+	if uri != "mongodb://127.0.0.1:27321/?replicaSet=qa" {
 		t.Fatal("wrong database")
 	}
 	ctx := context.Background()
@@ -92,6 +92,9 @@ func TestFoldersIntegration(t *testing.T) {
 		return v.(StudentCatalogView)
 	}
 	old := read("")
+	if root := read("&folders=1&limit=1"); len(root.Navigation.Directions) != 2 || len(root.Items) != 1 {
+		t.Fatal(root)
+	}
 	if old.Navigation != nil || old.Total != 4 {
 		t.Fatal(old)
 	}
@@ -99,8 +102,8 @@ func TestFoldersIntegration(t *testing.T) {
 	change(FolderCommand{Action: "create", Title: "Первая", Tests: []bson.ObjectID{docs[0].ID, ext.ID}}, true)
 	change(FolderCommand{Action: "create", Title: "Скрытая", Revision: 1, Tests: []bson.ObjectID{docs[2].ID}}, true)
 	change(FolderCommand{Action: "create", Title: "Старый запрос", Revision: 1}, false)
-	nav := read("&folders=1&limit=1").Navigation
-	if len(nav.Folders) != 1 || nav.Folders[0].Count != 2 || len(nav.Directions) != 2 {
+	nav := read("&folders=1&direction_id=13&limit=1").Navigation
+	if len(nav.Folders) != 1 || nav.Folders[0].Count != 2 || len(nav.Directions) != 1 {
 		t.Fatal(nav)
 	}
 	id := nav.Folders[0].ID.Hex()
@@ -132,7 +135,7 @@ func TestFoldersIntegration(t *testing.T) {
 		t.Fatal("move")
 	}
 	change(FolderCommand{Revision: 4, Action: "delete", ID: id}, true)
-	if read(base+"none").Total != 3 || len(read("&folders=1").Navigation.Folders) != 0 {
+	if read(base+"none").Total != 3 || len(read("&folders=1&direction_id=13").Navigation.Folders) != 0 {
 		t.Fatal("delete")
 	}
 	if doc, e := s.Store.Get(ctx, 7, docs[0].ID); e != nil || doc.Revision != 1 {

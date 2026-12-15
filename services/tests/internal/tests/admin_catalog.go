@@ -134,13 +134,14 @@ func adminCatalogPipeline(q adminCatalogQuery, division int64, now time.Time) mo
 	page := append(append(mongo.Pipeline{}, selected...),
 		catalogStage("$sort", bson.D{{Key: "sort_kind", Value: 1}, {Key: "sort_time", Value: -1}, {Key: "_id", Value: -1}}),
 		catalogStage("$skip", q.Offset), catalogStage("$limit", q.Limit))
-	return append(pipeline, q.Folders.facet(bson.M{
+	return q.Folders.finish(pipeline, bson.M{
 		"totals": total, "items": page,
 		"counts": mongo.Pipeline{catalogStage("$group", bson.M{"_id": "$status", "count": bson.M{"$sum": 1}})},
-	}, selected))
+	}, selected)
 }
 
 type adminCatalogRow struct {
+	FolderID      string `bson:"folder_id"`
 	Document      `bson:",inline"`
 	DivisionID    int64  `bson:"division_id"`
 	Name          string `bson:"name"`
@@ -203,7 +204,7 @@ func (s *Server) adminCatalog(r *http.Request, a Actor, division int64, bank boo
 		break
 	}
 	out := AdminCatalogView{Items: []AdminCatalogItem{}, Total: total, Limit: q.Limit, Offset: q.Offset, StatusCounts: map[string]int64{"all": 0}, ServerTime: now}
-	out.Navigation = q.Folders.view(page.Navigation, true, q.Online["direction_id"])
+	out.Navigation = q.Folders.view(page.Navigation, true)
 	for _, count := range page.Counts {
 		out.StatusCounts[count.Status] = count.Count
 		out.StatusCounts["all"] += count.Count
@@ -250,11 +251,11 @@ func (s *Server) adminCatalog(r *http.Request, a Actor, division int64, bank boo
 			d := ExternalTestDocument{ID: row.ID, OrganizationID: row.OrganizationID, DivisionID: row.DivisionID, DirectionID: row.DirectionID, Name: row.Name, Date: row.Date, Revision: row.Revision, CreatedAt: row.CreatedAt, UpdatedAt: row.UpdatedAt}
 			view := externalViewWithDirection(a, d, names[row.DirectionID].Name)
 			view.Actions.CanDelete = a.Can(true) && (row.ResultsCount == 0 || actorResults(a, true))
-			out.Items = append(out.Items, AdminCatalogItem{FolderName: q.Folders.name(row.ID, row.DirectionID), External: &view})
+			out.Items = append(out.Items, AdminCatalogItem{FolderName: q.Folders.name(row.FolderID), External: &view})
 		} else {
 			view := buildTestView(a, row.Document, division, owners[row.OwnerDivisionID], names[row.DirectionID])
 			view.QuestionCount = row.QuestionCount
-			out.Items = append(out.Items, AdminCatalogItem{FolderName: q.Folders.name(row.ID, row.DirectionID), Test: &view})
+			out.Items = append(out.Items, AdminCatalogItem{FolderName: q.Folders.name(row.FolderID), Test: &view})
 		}
 	}
 	return out, 200, nil

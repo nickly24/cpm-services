@@ -23,12 +23,11 @@ type folderPlan struct {
 	UpdatedAt time.Time `bson:"updated_at"`
 }
 type Folder struct {
-	ID        bson.ObjectID   `json:"id" bson:"_id"`
-	Direction int64           `json:"direction_id" bson:"direction_id"`
-	Title     string          `json:"title" bson:"title"`
-	Color     int             `json:"color" bson:"color"`
-	Tests     []bson.ObjectID `json:"-" bson:"tests"`
-	Count     int             `json:"count" bson:"-"`
+	ID        bson.ObjectID `json:"id" bson:"_id"`
+	Direction int64         `json:"direction_id" bson:"direction_id"`
+	Title     string        `json:"title" bson:"title"`
+	Color     int           `json:"color" bson:"color"`
+	Count     int           `json:"count" bson:"-"`
 }
 type FolderCommand struct {
 	Revision  int64           `json:"revision"`
@@ -43,8 +42,11 @@ type FolderResult struct {
 	Revision int64 `json:"revision"`
 }
 type folderRow struct {
-	ID        bson.ObjectID `bson:"_id"`
-	Direction int64         `bson:"direction_id"`
+	Key struct {
+		Direction int64  `bson:"direction"`
+		Folder    string `bson:"folder"`
+	} `bson:"_id"`
+	Count int `bson:"count"`
 }
 type DirectionCount struct {
 	ID    int64 `json:"id"`
@@ -95,53 +97,92 @@ func (s *Server) changeFolder(r *http.Request, a Actor, d int64) (any, int, erro
 			return nil, 0, conflict("direction_archived")
 		}
 	}
+	session, err := s.Store.Collection.Database().Client().StartSession()
+	if err != nil {
+		return nil, 0, err
+	}
+	defer session.EndSession(ctx)
+	if err = p.apply(c); err != nil {
+		return nil, 0, err
+	}
+	if c.Action == "create" {
+		c.ID = p.Folders[len(p.Folders)-1].ID.Hex()
+	}
+	p.UpdatedAt = time.Now().UTC()
+	p.UpdatedBy = a.AccountID
+	p.Revision++
+	_, err = session.WithTransaction(ctx, func(ctx context.Context) (any, error) {
+		return nil, s.Store.writePlan(ctx, a.OrganizationID, d, p, c)
+	})
+	if err != nil {
+		return nil, 0, err
+	}
+	return FolderResult{p.Revision}, 200, nil
+}
+
+// Each assignment has its own indexed key. Moving a test never reads the
+// other members of a folder. The revision and the batch commit together.
+func (s *Store) writePlan(ctx context.Context, org, d int64, p *folderPlan, c FolderCommand) error {
 	if len(c.Tests) > 0 {
 		// Match only tests actually placed here. Never accept a reference from
 		// the bank, another direction, or another organisation.
-		filter := bson.M{"_id": bson.M{"$in": c.Tests}, "organization_id": a.OrganizationID, "direction_id": c.Direction, "placements.division_id": d, "is_archived": false}
-		n, e := s.Store.Collection.CountDocuments(ctx, filter)
+		filter := bson.M{"_id": bson.M{"$in": c.Tests}, "organization_id": org, "direction_id": c.Direction, "placements.division_id": d, "is_archived": false}
+		n, e := s.Collection.CountDocuments(ctx, filter)
 		if e != nil {
-			return nil, 0, e
+			return e
 		}
 		if n < int64(len(c.Tests)) {
 			delete(filter, "placements.division_id")
 			delete(filter, "is_archived")
 			filter["division_id"] = d
 			filter["is_deleted"] = false
-			extra, e := s.Store.External().CountDocuments(ctx, filter)
+			extra, e := s.External().CountDocuments(ctx, filter)
 			if e != nil {
-				return nil, 0, e
+				return e
 			}
 			n += extra
 		}
 		if n != int64(len(c.Tests)) {
-			return nil, 0, bad("invalid_folder_tests")
+			return bad("invalid_folder_tests")
 		}
 	}
-	if err = p.apply(c); err != nil {
-		return nil, 0, err
-	}
-	p.UpdatedAt = time.Now().UTC()
-	p.UpdatedBy = a.AccountID
-	p.Revision++
+	coll := s.plans()
 	if c.Revision == 0 {
-		_, err = s.Store.plans().InsertOne(ctx, p)
+		_, err := coll.InsertOne(ctx, p)
 		if mongo.IsDuplicateKeyError(err) {
-			return nil, 0, conflict("folders_changed")
+			return conflict("folders_changed")
+		}
+		if err != nil {
+			return err
 		}
 	} else {
-		result, e := s.Store.plans().ReplaceOne(ctx, bson.M{"_id": p.ID, "revision": c.Revision}, p)
-		if e != nil {
-			return nil, 0, e
+		result, err := coll.ReplaceOne(ctx, bson.M{"_id": p.ID, "revision": c.Revision}, p)
+		if err != nil {
+			return err
 		}
 		if result.MatchedCount != 1 {
-			return nil, 0, conflict("folders_changed")
+			return conflict("folders_changed")
 		}
 	}
-	if err != nil {
-		return nil, 0, err
+	prefix := fmt.Sprintf("%s:%d:", p.ID, c.Direction)
+	if c.Action == "delete" {
+		_, err := coll.DeleteMany(ctx, bson.M{"_id": bson.Regex{Pattern: "^" + prefix}, "folder": c.ID})
+		return err
 	}
-	return FolderResult{p.Revision}, 200, nil
+	if len(c.Tests) == 0 {
+		return nil
+	}
+	writes := make([]mongo.WriteModel, 0, len(c.Tests))
+	for _, test := range c.Tests {
+		key := bson.M{"_id": prefix + test.Hex()}
+		if c.ID == "" {
+			writes = append(writes, mongo.NewDeleteOneModel().SetFilter(key))
+		} else {
+			writes = append(writes, mongo.NewUpdateOneModel().SetFilter(key).SetUpsert(true).SetUpdate(bson.M{"$set": bson.M{"folder": c.ID}}))
+		}
+	}
+	_, err := coll.BulkWrite(ctx, writes)
+	return err
 }
 func (p *folderPlan) apply(c FolderCommand) error {
 	pos := -1
@@ -188,28 +229,14 @@ func (p *folderPlan) apply(c FolderCommand) error {
 	default:
 		return bad("invalid_folder_action")
 	}
-	if len(c.Tests) > 0 {
-		moved := make(map[bson.ObjectID]bool, len(c.Tests))
-		for _, id := range c.Tests {
-			if moved[id] || id.IsZero() {
-				return bad("invalid_folder_tests")
-			}
-			moved[id] = true
-		}
-		for i, f := range p.Folders {
-			p.Folders[i].Tests = slices.DeleteFunc(f.Tests, func(id bson.ObjectID) bool { return moved[id] })
-		}
-		if pos >= 0 {
-			p.Folders[pos].Tests = append(p.Folders[pos].Tests, c.Tests...)
-		}
-	}
 	return nil
 }
 
 type folderFilter struct {
-	plan    *folderPlan
-	members map[folderRow]int
-	match   bson.M
+	plan      *folderPlan
+	direction int64
+	target    string
+	names     map[string]string
 }
 
 func (s *Server) folderFilter(r *http.Request, a Actor, d int64, online bson.M) (*folderFilter, error) {
@@ -217,85 +244,102 @@ func (s *Server) folderFilter(r *http.Request, a Actor, d int64, online bson.M) 
 	if q.Get("folders") != "1" {
 		return nil, nil
 	}
-	plan, err := s.Store.plan(r.Context(), a.OrganizationID, d)
-	if err != nil {
-		return nil, err
-	}
-	f := &folderFilter{plan: plan, members: map[folderRow]int{}}
 	dir, _ := online["direction_id"].(int64)
 	target := q.Get("folder_id")
 	if target != "" && dir == 0 {
 		return nil, bad("direction_required")
 	}
-	ids := []bson.ObjectID{}
-	for i, g := range plan.Folders {
-		if dir != 0 && g.Direction != dir {
-			continue
-		}
-		for _, id := range g.Tests {
-			f.members[folderRow{id, g.Direction}] = i
-		}
-		if target == "none" || target == g.ID.Hex() {
-			ids = append(ids, g.Tests...)
-		}
-	}
-	if target != "" {
-		op := "$in"
-		if target == "none" {
-			op = "$nin"
-		} else if _, err := bson.ObjectIDFromHex(target); err != nil {
+	if target != "" && target != "none" {
+		if _, err := bson.ObjectIDFromHex(target); err != nil {
 			return nil, bad("invalid_folder")
 		}
-		f.match = bson.M{"_id": bson.M{op: ids}}
+	}
+	f := &folderFilter{direction: dir, target: target, names: map[string]string{}}
+	if dir == 0 && q.Get("q") == "" {
+		return f, nil
+	}
+	plan, err := s.Store.plan(r.Context(), a.OrganizationID, d)
+	if err != nil {
+		return nil, err
+	}
+	f.plan = plan
+	for _, g := range plan.Folders {
+		if dir == 0 || g.Direction == dir {
+			f.names[g.ID.Hex()] = g.Title
+		}
 	}
 	return f, nil
 }
 
-// Count the already-authorized, filtered rows before folder selection and
-// pagination. Only two identifiers per match are read by the owner service.
-func (f *folderFilter) facet(facets bson.M, selected mongo.Pipeline) bson.D {
+func (f *folderFilter) lookup() mongo.Pipeline {
+	if len(f.names) == 0 {
+		return nil
+	}
+	key := bson.M{"$concat": bson.A{f.plan.ID + ":", bson.M{"$toString": "$direction_id"}, ":", bson.M{"$toString": "$_id"}}}
+	return mongo.Pipeline{
+		catalogStage("$set", bson.M{"folder_key": key}),
+		catalogStage("$lookup", bson.M{"from": "test_folders_v1", "localField": "folder_key", "foreignField": "_id", "as": "filing"}),
+		catalogStage("$set", bson.M{"folder_id": bson.M{"$arrayElemAt": bson.A{"$filing.folder", 0}}}),
+		catalogStage("$unset", bson.A{"folder_key", "filing"}),
+	}
+}
+
+// At the root only count directions. Search resolves paths after pagination.
+// Inside a direction count matching tests in Mongo, never return ID lists.
+func (f *folderFilter) finish(pipeline mongo.Pipeline, facets bson.M, selected mongo.Pipeline) mongo.Pipeline {
 	if f != nil {
-		if f.match != nil {
+		group := bson.M{"direction": "$direction_id"}
+		if f.direction != 0 {
+			pipeline = append(pipeline, f.lookup()...)
+			group["folder"] = "$folder_id"
+		} else {
+			facets["items"] = append(facets["items"].(mongo.Pipeline), f.lookup()...)
+		}
+		if f.target != "" {
+			var id any = f.target
+			if f.target == "none" {
+				id = nil
+			}
 			for _, k := range []string{"items", "totals"} {
-				facets[k] = append(mongo.Pipeline{catalogStage("$match", f.match)}, facets[k].(mongo.Pipeline)...)
+				facets[k] = append(mongo.Pipeline{catalogStage("$match", bson.M{"folder_id": id})}, facets[k].(mongo.Pipeline)...)
 			}
 		}
-		facets["navigation"] = append(selected, catalogStage("$project", bson.M{"_id": 1, "direction_id": 1}))
+		facets["navigation"] = append(selected, catalogStage("$group", bson.M{"_id": group, "count": bson.M{"$sum": 1}}))
 	}
-	return catalogStage("$facet", facets)
+	return append(pipeline, catalogStage("$facet", facets))
 }
-func (f *folderFilter) name(id bson.ObjectID, dir int64) string {
+func (f *folderFilter) name(id string) string {
 	if f != nil {
-		if i, ok := f.members[folderRow{id, dir}]; ok {
-			return f.plan.Folders[i].Title
-		}
+		return f.names[id]
 	}
 	return ""
 }
-func (f *folderFilter) view(rows []folderRow, admin bool, dir any) *Navigation {
+func (f *folderFilter) view(rows []folderRow, admin bool) *Navigation {
 	if f == nil {
 		return nil
 	}
-	nav := &Navigation{Revision: f.plan.Revision, Directions: []DirectionCount{}, Folders: []Folder{}}
+	nav := &Navigation{Directions: []DirectionCount{}, Folders: []Folder{}}
 	totals := map[int64]int{}
-	counts := make([]int, len(f.plan.Folders))
+	counts := map[string]int{}
 	for _, row := range rows {
-		totals[row.Direction]++
-		if i, ok := f.members[row]; ok {
-			counts[i]++
-		}
+		totals[row.Key.Direction] += row.Count
+		counts[row.Key.Folder] += row.Count
 	}
 	for id, n := range totals {
 		nav.Directions = append(nav.Directions, DirectionCount{id, n})
 	}
 	slices.SortFunc(nav.Directions, func(a, b DirectionCount) int { return int(a.ID - b.ID) })
-	for i, g := range f.plan.Folders {
-		if counts[i] == 0 && (!admin || dir != g.Direction) {
-			continue
+	if f.plan != nil {
+		nav.Revision = f.plan.Revision
+		for _, g := range f.plan.Folders {
+			if g.Direction != f.direction {
+				continue
+			}
+			g.Count = counts[g.ID.Hex()]
+			if admin || g.Count > 0 {
+				nav.Folders = append(nav.Folders, g)
+			}
 		}
-		g.Count = counts[i]
-		g.Tests = nil
-		nav.Folders = append(nav.Folders, g)
 	}
 	return nav
 }
