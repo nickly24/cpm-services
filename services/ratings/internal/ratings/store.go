@@ -8,7 +8,10 @@ import (
 	"time"
 )
 
-type Store struct{ DB *sql.DB }
+type Store struct {
+	DB      *sql.DB
+	reports reportCache
+}
 
 const jobColumns = "id,organization_id,division_id,revision,status,DATE_FORMAT(date_from,'%Y-%m-%d'),DATE_FORMAT(date_to,'%Y-%m-%d'),as_of,created_by,total_count,processed_count,error_code,attempts,created_at,completed_at,snapshot,source_hash,lease_token"
 

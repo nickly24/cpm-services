@@ -19528,7 +19528,7 @@
     },
     "/bff/ratings/report": {
       "get": {
-        "description": "Return the complete authorized JSON report with details and period (null before first publication). Requires ratings view permission or supervisor role. XLSX rendering belongs to the client. Организация и подразделение берутся из BFF session. Изменения требуют Origin http://127.0.0.1:3001; устаревший контекст получает409.",
+        "description": "Complete report for ratings viewers or supervisors. Default includes the period and live freshness. view=compact returns the entire immutable publication without a live check. Fetch freshness separately by publication.version_id. Details start with a zero-based index into columns of that kind and score, followed by homework (status, date_pass), tests (optional calculation_status), exams (status, attempt_no, has_appeal, missing_result, optional legacy_entry_id). Организация и подразделение берутся из BFF session. Изменения требуют Origin http://127.0.0.1:3001; устаревший контекст получает409.",
         "operationId": "getRatingReport",
         "parameters": [
           {
@@ -19537,6 +19537,15 @@
             "required": false,
             "schema": {
               "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "view",
+            "required": false,
+            "schema": {
+              "const": "compact",
               "type": "string"
             }
           },
@@ -19565,34 +19574,41 @@
                   "additionalProperties": false,
                   "properties": {
                     "data": {
-                      "additionalProperties": false,
-                      "properties": {
-                        "freshness": {
-                          "$ref": "#/components/schemas/Ratings_Freshness"
-                        },
-                        "period": {
-                          "anyOf": [
-                            {
-                              "$ref": "#/components/schemas/Ratings_Period"
+                      "oneOf": [
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "freshness": {
+                              "$ref": "#/components/schemas/Ratings_Freshness"
                             },
-                            {
-                              "type": "null"
+                            "period": {
+                              "anyOf": [
+                                {
+                                  "$ref": "#/components/schemas/Ratings_Period"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "students": {
+                              "items": {
+                                "$ref": "#/components/schemas/Ratings_PublishedRating"
+                              },
+                              "type": "array"
                             }
-                          ]
-                        },
-                        "students": {
-                          "items": {
-                            "$ref": "#/components/schemas/Ratings_PublishedRating"
                           },
-                          "type": "array"
+                          "required": [
+                            "period",
+                            "students",
+                            "freshness"
+                          ],
+                          "type": "object"
+                        },
+                        {
+                          "$ref": "#/components/schemas/Ratings_CompactReport"
                         }
-                      },
-                      "required": [
-                        "period",
-                        "students",
-                        "freshness"
-                      ],
-                      "type": "object"
+                      ]
                     },
                     "status": {
                       "const": true
@@ -88711,6 +88727,365 @@
           "status",
           "phase",
           "server_now"
+        ],
+        "type": "object"
+      },
+      "Ratings_CompactRating": {
+        "additionalProperties": false,
+        "properties": {
+          "account_id": {
+            "format": "int64",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "algorithm_version": {
+            "const": "legacy-rating-v1"
+          },
+          "division_id": {
+            "format": "int64",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "error_code": {
+            "pattern": "^[a-z0-9_]{1,100}$",
+            "type": "string"
+          },
+          "exams": {
+            "additionalProperties": false,
+            "properties": {
+              "details": {
+                "items": {
+                  "maxItems": 7,
+                  "minItems": 6,
+                  "prefixItems": [
+                    {
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    {
+                      "format": "double",
+                      "type": "number"
+                    },
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "anyOf": [
+                        {
+                          "format": "int64",
+                          "type": "integer"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ],
+                  "type": "array"
+                },
+                "type": "array"
+              },
+              "rating": {
+                "format": "double",
+                "type": "number"
+              }
+            },
+            "required": [
+              "rating",
+              "details"
+            ],
+            "type": "object"
+          },
+          "final_rating": {
+            "format": "double",
+            "type": "number"
+          },
+          "homework": {
+            "additionalProperties": false,
+            "properties": {
+              "details": {
+                "items": {
+                  "maxItems": 4,
+                  "minItems": 4,
+                  "prefixItems": [
+                    {
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    {
+                      "format": "double",
+                      "type": "number"
+                    },
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  ],
+                  "type": "array"
+                },
+                "type": "array"
+              },
+              "rating": {
+                "format": "double",
+                "type": "number"
+              }
+            },
+            "required": [
+              "rating",
+              "details"
+            ],
+            "type": "object"
+          },
+          "input_hash": {
+            "pattern": "^[a-fA-F0-9]{64}$",
+            "type": "string"
+          },
+          "job_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "organization_id": {
+            "format": "int64",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "revision": {
+            "format": "int64",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "ready",
+              "failed"
+            ],
+            "type": "string"
+          },
+          "tests": {
+            "additionalProperties": false,
+            "properties": {
+              "details": {
+                "items": {
+                  "maxItems": 3,
+                  "minItems": 2,
+                  "prefixItems": [
+                    {
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    {
+                      "format": "double",
+                      "type": "number"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ],
+                  "type": "array"
+                },
+                "type": "array"
+              },
+              "directions": {
+                "additionalProperties": {
+                  "format": "double",
+                  "type": "number"
+                },
+                "type": "object"
+              },
+              "rating": {
+                "format": "double",
+                "type": "number"
+              }
+            },
+            "required": [
+              "rating",
+              "directions",
+              "details"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "job_id",
+          "revision",
+          "organization_id",
+          "division_id",
+          "account_id",
+          "input_hash",
+          "algorithm_version",
+          "status",
+          "homework",
+          "tests",
+          "exams",
+          "final_rating"
+        ],
+        "type": "object"
+      },
+      "Ratings_CompactReport": {
+        "additionalProperties": false,
+        "properties": {
+          "columns": {
+            "additionalProperties": false,
+            "properties": {
+              "exams": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "direction_id": {
+                      "anyOf": [
+                        {
+                          "format": "int64",
+                          "type": "integer"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "exam_date": {
+                      "format": "date",
+                      "type": "string"
+                    },
+                    "exam_id": {
+                      "type": "string"
+                    },
+                    "exam_name": {
+                      "type": "string"
+                    },
+                    "exam_type": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "exam_id",
+                    "exam_name",
+                    "exam_date",
+                    "exam_type",
+                    "direction_id"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "homework": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "deadline": {
+                      "format": "date",
+                      "type": "string"
+                    },
+                    "homework_id": {
+                      "format": "int64",
+                      "minimum": 1,
+                      "type": "integer"
+                    },
+                    "name": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "homework_id",
+                    "name",
+                    "deadline"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "tests": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "direction": {
+                      "type": "string"
+                    },
+                    "source": {
+                      "type": "string"
+                    },
+                    "test_id": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "test_id",
+                    "title",
+                    "direction",
+                    "source"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "homework",
+              "tests",
+              "exams"
+            ],
+            "type": "object"
+          },
+          "publication": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Ratings_Publication"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "students": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "place": {
+                  "format": "int64",
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "profile": {
+                  "$ref": "#/components/schemas/Ratings_Profile"
+                },
+                "rating": {
+                  "$ref": "#/components/schemas/Ratings_CompactRating"
+                }
+              },
+              "required": [
+                "profile",
+                "rating",
+                "place"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "publication",
+          "columns",
+          "students"
         ],
         "type": "object"
       }

@@ -646,6 +646,10 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if strings.HasPrefix(path, "tests/") && code < 300 {
 		data = testsBrowserLinks(data)
 	}
+	if path == "ratings/report" && code == http.StatusOK {
+		writeRatingsReport(w, r, data)
+		return
+	}
 	if strings.HasPrefix(path, "ratings/") && code < 300 {
 		data = ratingsBrowserLinks(data)
 	}

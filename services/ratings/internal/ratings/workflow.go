@@ -103,6 +103,12 @@ func (w *Worker) process(parent context.Context, j Job) {
 			}
 			if e == nil {
 				e = w.Store.Publish(ctx, j)
+				if e == nil {
+					// Prepare from committed results only. A cold read can retry
+					// a failed warm-up without affecting the published version.
+					j.Snapshot = nil
+					go w.Store.warmReport(parent, j)
+				}
 			}
 		} else if e == nil {
 			if time.Since(j.CreatedAt) > 30*time.Minute {

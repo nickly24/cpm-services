@@ -406,8 +406,12 @@ func (s *Server) result(w http.ResponseWriter, r *http.Request) {
 	}
 	reply(w, 200, map[string]any{"accepted": true})
 }
+
+var resultErrorCode = regexp.MustCompile(`^[a-z0-9_]{0,100}$`)
+var legacyEntryID = regexp.MustCompile(`^legacy:[0-9a-f]{24}:[1-9][0-9]{0,5}$`)
+
 func validateResult(r Result) error {
-	if !regexp.MustCompile(`^[a-z0-9_]{0,100}$`).MatchString(r.ErrorCode) {
+	if !resultErrorCode.MatchString(r.ErrorCode) {
 		return bad("invalid_error_code")
 	}
 	if r.Status == "failed" {
@@ -487,75 +491,103 @@ func historicalExamEntries(raw json.RawMessage) bool {
 func validResultDetail(kind string, raw json.RawMessage) (string, bool) {
 	switch kind {
 	case "homework":
-		var detail struct {
-			ID       *int64          `json:"homework_id"`
-			Name     *string         `json:"name"`
-			Deadline *string         `json:"deadline"`
-			Score    *float64        `json:"score"`
-			Status   *string         `json:"status"`
-			DatePass json.RawMessage `json:"date_pass"`
-		}
-		var datePass *string
-		if strict(raw, &detail) != nil || detail.ID == nil || *detail.ID < 1 || detail.Name == nil || !validResultDate(detail.Deadline) || !validResultNumber(detail.Score) || detail.Status == nil || len(detail.DatePass) == 0 || json.Unmarshal(detail.DatePass, &datePass) != nil {
+		var detail homeworkDetail
+		if strict(raw, &detail) != nil {
 			return "", false
 		}
-		if *detail.Status != "Сдано" && *detail.Status != "Не сдано" || *detail.Status == "Не сдано" && *detail.Score != 0 {
-			return "", false
-		}
-		return strconv.FormatInt(*detail.ID, 10), true
+		return detail.identity()
 	case "tests":
-		var detail struct {
-			ID        *string         `json:"test_id"`
-			Title     *string         `json:"title"`
-			Direction *string         `json:"direction"`
-			Score     *float64        `json:"score"`
-			Source    *string         `json:"source"`
-			Status    json.RawMessage `json:"calculation_status"`
-		}
-		if strict(raw, &detail) != nil || detail.ID == nil || *detail.ID == "" || detail.Title == nil || detail.Direction == nil || !validResultNumber(detail.Score) || detail.Source == nil || *detail.Source != "internal" && *detail.Source != "external" {
+		var detail testDetail
+		if strict(raw, &detail) != nil {
 			return "", false
 		}
-		if len(detail.Status) > 0 {
-			var status *string
-			if json.Unmarshal(detail.Status, &status) != nil || status == nil || *status != "ready" && *status != "missing" || *status == "missing" && *detail.Score != 0 {
-				return "", false
-			}
-		}
-		return *detail.Source + ":" + *detail.ID, true
+		return detail.identity()
 	case "exams":
-		var detail struct {
-			ID            *string         `json:"exam_id"`
-			Name          *string         `json:"exam_name"`
-			Date          *string         `json:"exam_date"`
-			Score         *float64        `json:"score"`
-			Status        *string         `json:"status"`
-			Type          *string         `json:"exam_type"`
-			DirectionID   json.RawMessage `json:"direction_id"`
-			AttemptNo     json.RawMessage `json:"attempt_no"`
-			HasAppeal     *bool           `json:"has_appeal"`
-			MissingResult *bool           `json:"missing_result"`
-			LegacyEntryID *string         `json:"legacy_entry_id,omitempty"`
-		}
-		if strict(raw, &detail) != nil || detail.ID == nil || *detail.ID == "" || detail.Name == nil || !validResultDate(detail.Date) || !validResultNumber(detail.Score) || detail.Status == nil || detail.Type == nil || !validResultNullableID(detail.DirectionID) || !validResultNullableID(detail.AttemptNo) || detail.HasAppeal == nil || detail.MissingResult == nil {
+		var detail examDetail
+		if strict(raw, &detail) != nil {
 			return "", false
 		}
-		if *detail.MissingResult {
-			if *detail.Status != "Не сдавал" || *detail.Score != 0 {
-				return "", false
-			}
-		} else if *detail.Status != "Сдан" {
-			return "", false
-		}
-		if detail.LegacyEntryID != nil {
-			if !regexp.MustCompile(`^legacy:[0-9a-f]{24}:[1-9][0-9]{0,5}$`).MatchString(*detail.LegacyEntryID) {
-				return "", false
-			}
-			return *detail.ID + ":" + *detail.LegacyEntryID, true
-		}
-		return *detail.ID, true
+		return detail.identity()
 	}
 	return "", false
 }
+
+type homeworkDetail struct {
+	ID       *int64          `json:"homework_id"`
+	Name     *string         `json:"name"`
+	Deadline *string         `json:"deadline"`
+	Score    *float64        `json:"score"`
+	Status   *string         `json:"status"`
+	DatePass json.RawMessage `json:"date_pass"`
+}
+
+func (detail homeworkDetail) identity() (string, bool) {
+	var datePass *string
+	if detail.ID == nil || *detail.ID < 1 || detail.Name == nil || !validResultDate(detail.Deadline) || !validResultNumber(detail.Score) || detail.Status == nil || len(detail.DatePass) == 0 || json.Unmarshal(detail.DatePass, &datePass) != nil {
+		return "", false
+	}
+	if *detail.Status != "Сдано" && *detail.Status != "Не сдано" || *detail.Status == "Не сдано" && *detail.Score != 0 {
+		return "", false
+	}
+	return strconv.FormatInt(*detail.ID, 10), true
+}
+
+type testDetail struct {
+	ID        *string         `json:"test_id"`
+	Title     *string         `json:"title"`
+	Direction *string         `json:"direction"`
+	Score     *float64        `json:"score"`
+	Source    *string         `json:"source"`
+	Status    json.RawMessage `json:"calculation_status"`
+}
+
+func (detail testDetail) identity() (string, bool) {
+	if detail.ID == nil || *detail.ID == "" || detail.Title == nil || detail.Direction == nil || !validResultNumber(detail.Score) || detail.Source == nil || *detail.Source != "internal" && *detail.Source != "external" {
+		return "", false
+	}
+	if len(detail.Status) > 0 {
+		var status *string
+		if json.Unmarshal(detail.Status, &status) != nil || status == nil || *status != "ready" && *status != "missing" || *status == "missing" && *detail.Score != 0 {
+			return "", false
+		}
+	}
+	return *detail.Source + ":" + *detail.ID, true
+}
+
+type examDetail struct {
+	ID            *string         `json:"exam_id"`
+	Name          *string         `json:"exam_name"`
+	Date          *string         `json:"exam_date"`
+	Score         *float64        `json:"score"`
+	Status        *string         `json:"status"`
+	Type          *string         `json:"exam_type"`
+	DirectionID   json.RawMessage `json:"direction_id"`
+	AttemptNo     json.RawMessage `json:"attempt_no"`
+	HasAppeal     *bool           `json:"has_appeal"`
+	MissingResult *bool           `json:"missing_result"`
+	LegacyEntryID *string         `json:"legacy_entry_id,omitempty"`
+}
+
+func (detail examDetail) identity() (string, bool) {
+	if detail.ID == nil || *detail.ID == "" || detail.Name == nil || !validResultDate(detail.Date) || !validResultNumber(detail.Score) || detail.Status == nil || detail.Type == nil || !validResultNullableID(detail.DirectionID) || !validResultNullableID(detail.AttemptNo) || detail.HasAppeal == nil || detail.MissingResult == nil {
+		return "", false
+	}
+	if *detail.MissingResult {
+		if *detail.Status != "Не сдавал" || *detail.Score != 0 {
+			return "", false
+		}
+	} else if *detail.Status != "Сдан" {
+		return "", false
+	}
+	if detail.LegacyEntryID != nil {
+		if !legacyEntryID.MatchString(*detail.LegacyEntryID) {
+			return "", false
+		}
+		return *detail.ID + ":" + *detail.LegacyEntryID, true
+	}
+	return *detail.ID, true
+}
+
 func (s *Store) SaveResult(ctx context.Context, j Job, a int64, status, reason string, raw []byte, h string) error {
 	tx, e := s.DB.BeginTx(ctx, nil)
 	if e != nil {
@@ -603,6 +635,21 @@ type publishedRow struct {
 	Account Account `json:"profile"`
 	Result  Result  `json:"rating"`
 	Place   int     `json:"place"`
+}
+
+func rankRows(out []publishedRow) {
+	sort.SliceStable(out, func(i, k int) bool {
+		if *out[i].Result.Final != *out[k].Result.Final {
+			return *out[i].Result.Final > *out[k].Result.Final
+		}
+		if out[i].Account.FullName != out[k].Account.FullName {
+			return out[i].Account.FullName < out[k].Account.FullName
+		}
+		return out[i].Account.AccountID < out[k].Account.AccountID
+	})
+	for i := range out {
+		out[i].Place = i + 1
+	}
 }
 
 func (s *Server) readPublished(r *http.Request, a Actor, d int64) (Job, []publishedRow, error) {
@@ -681,18 +728,7 @@ func (s *Server) readPublished(r *http.Request, a Actor, d int64) (Job, []publis
 			}
 		}
 	}
-	sort.SliceStable(out, func(i, k int) bool {
-		if *out[i].Result.Final != *out[k].Result.Final {
-			return *out[i].Result.Final > *out[k].Result.Final
-		}
-		if out[i].Account.FullName != out[k].Account.FullName {
-			return out[i].Account.FullName < out[k].Account.FullName
-		}
-		return out[i].Account.AccountID < out[k].Account.AccountID
-	})
-	for i := range out {
-		out[i].Place = i + 1
-	}
+	rankRows(out)
 	filtered := []publishedRow{}
 	for _, v := range out {
 		if a.Role == "student" && v.Account.AccountID != a.AccountID {
@@ -829,6 +865,14 @@ func (s *Server) versions(w http.ResponseWriter, r *http.Request, a Actor, d int
 func (s *Server) report(w http.ResponseWriter, r *http.Request, a Actor, d int64) {
 	if !viewJobs(a) {
 		fail(w, denied)
+		return
+	}
+	if views, ok := r.URL.Query()["view"]; ok {
+		if len(views) != 1 || views[0] != "compact" {
+			fail(w, bad("invalid_view"))
+			return
+		}
+		s.compactReport(w, r, a, d)
 		return
 	}
 	j, rows, e := s.readPublished(r, a, d)

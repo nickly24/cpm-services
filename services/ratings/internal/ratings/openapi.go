@@ -80,6 +80,27 @@ func openAPI() any {
 	schemas["TableRating"] = obj(summaryProperties, "job_id", "revision", "organization_id", "division_id", "account_id", "input_hash", "algorithm_version", "status", "homework", "tests", "exams", "final_rating")
 	schemas["TableRow"] = obj(object{"profile": ref("Profile"), "rating": ref("TableRating"), "place": positive}, "profile", "rating", "place")
 	schemas["Publication"] = obj(object{"version_id": uuid, "revision": positive, "as_of": timestamp, "date_from": date, "date_to": date}, "version_id", "revision", "as_of", "date_from", "date_to")
+	// The report only factors out repeated work metadata. Cell coordinates
+	// are zero-based indexes into the corresponding shared column list.
+	index := object{"type": "integer", "minimum": 0}
+	tuple := func(required int, fields ...any) object {
+		return object{"type": "array", "prefixItems": fields, "minItems": required, "maxItems": len(fields)}
+	}
+	boolean := object{"type": "boolean"}
+	homeworkHeader := obj(object{"homework_id": positive, "name": str, "deadline": date}, "homework_id", "name", "deadline")
+	testHeader := obj(object{"test_id": str, "title": str, "direction": str, "source": str}, "test_id", "title", "direction", "source")
+	examHeader := obj(object{"exam_id": str, "exam_name": str, "exam_date": date, "exam_type": str, "direction_id": nullable(integer)}, "exam_id", "exam_name", "exam_date", "exam_type", "direction_id")
+	columns := obj(object{"homework": array(homeworkHeader), "tests": array(testHeader), "exams": array(examHeader)}, "homework", "tests", "exams")
+	compact := object{}
+	for key, value := range resultProperties {
+		compact[key] = value
+	}
+	compact["homework"] = obj(object{"rating": number, "details": array(tuple(4, index, number, str, nullable(str)))}, "rating", "details")
+	compact["tests"] = obj(object{"rating": number, "directions": object{"type": "object", "additionalProperties": number}, "details": array(tuple(2, index, number, str))}, "rating", "directions", "details")
+	compact["exams"] = obj(object{"rating": number, "details": array(tuple(6, index, number, str, nullable(integer), boolean, boolean, str))}, "rating", "details")
+	schemas["CompactRating"] = obj(compact, "job_id", "revision", "organization_id", "division_id", "account_id", "input_hash", "algorithm_version", "status", "homework", "tests", "exams", "final_rating")
+	compactRow := obj(object{"profile": ref("Profile"), "rating": ref("CompactRating"), "place": positive}, "profile", "rating", "place")
+	schemas["CompactReport"] = obj(object{"publication": nullable(ref("Publication")), "columns": columns, "students": array(compactRow)}, "publication", "columns", "students")
 	schemas["PersonalHomework"] = obj(object{
 		"assignment_id": positive, "name": str, "type_name": str, "deadline": date, "status": integer, "result": nullable(number), "date_pass": nullable(str),
 	}, "assignment_id", "name", "type_name", "deadline", "status", "result", "date_pass")
@@ -149,7 +170,9 @@ func openAPI() any {
 	paths[publicBase+"/me"] = object{"get": operation("getMyRating", "Student's own published result in the selected division. Before first publication rating is null.", false, []any{divisionParam, version}, nil, obj(object{"rating": nullable(ref("PublishedRating")), "freshness": ref("Freshness")}, "rating", "freshness"), "200")}
 	paths[publicBase+"/accounts/{account}"] = object{"get": operation("getAccountRating", "Read an authorized student's published details. A student cannot read another account; a proctor is limited to their group.", false, []any{divisionParam, accountParam, version}, nil, obj(object{"rating": ref("PublishedRating"), "freshness": ref("Freshness")}, "rating", "freshness"), "200")}
 	paths[publicBase+"/versions"] = object{"get": operation("listRatingVersions", "List up to 100 completed versions of this division, newest revision first. Requires ratings view permission or supervisor role.", false, []any{divisionParam}, nil, obj(object{"versions": array(ref("Job"))}, "versions"), "200")}
-	paths[publicBase+"/report"] = object{"get": operation("getRatingReport", "Return the complete authorized JSON report with details and period (null before first publication). Requires ratings view permission or supervisor role. XLSX rendering belongs to the client.", false, []any{divisionParam, version}, nil, obj(object{"period": nullable(ref("Period")), "students": array(ref("PublishedRating")), "freshness": ref("Freshness")}, "period", "students", "freshness"), "200")}
+	original := obj(object{"period": nullable(ref("Period")), "students": array(ref("PublishedRating")), "freshness": ref("Freshness")}, "period", "students", "freshness")
+	view := parameter("view", "query", object{"const": "compact", "type": "string"}, false)
+	paths[publicBase+"/report"] = object{"get": operation("getRatingReport", "Complete report for ratings viewers or supervisors. Default includes the period and live freshness. view=compact returns the entire immutable publication without a live check. Fetch freshness separately by publication.version_id. Details start with a zero-based index into columns of that kind and score, followed by homework (status, date_pass), tests (optional calculation_status), exams (status, attempt_no, has_appeal, missing_result, optional legacy_entry_id).", false, []any{divisionParam, version, view}, nil, object{"oneOf": []any{original, ref("CompactReport")}}, "200")}
 	internalBase := "/internal/ratings/jobs/{job}/accounts/{account}"
 	paths[internalBase+"/input"] = object{"get": operation("getRatingCalculationInput", "Calculate reads the immutable personal snapshot. Requires X-Service-Key. Cancelled, failed and superseded jobs reject input; completed jobs remain readable for idempotent result replay.", true, []any{jobParam, accountParam}, nil, ref("CalculationInput"), "200")}
 	paths[internalBase+"/result"] = object{"post": operation("acceptRatingCalculationResult", "Accept a matching scoped result. Before saving a ready result, ratings obtains core's permanent participation lock. An identical result is idempotent; different repeated output gives result_idempotency_conflict. The result remains staged until complete atomic publication.", true, []any{jobParam, accountParam}, ref("CalculationResult"), obj(object{"accepted": object{"const": true}}, "accepted"), "200")}

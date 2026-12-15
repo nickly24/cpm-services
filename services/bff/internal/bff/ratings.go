@@ -1,9 +1,12 @@
 package bff
 
 import (
+	"compress/gzip"
 	"encoding/json"
+	"net/http"
 	"net/url"
 	"regexp"
+	"strconv"
 	"strings"
 )
 
@@ -29,7 +32,10 @@ func ratingsQuery(method, tail string, query url.Values) bool {
 			allowed["limit"], allowed["offset"] = true, true
 		case tail == "ratings" || tail == "table":
 			allowed["q"], allowed["limit"], allowed["offset"], allowed["version"] = true, true, true, true
-		case tail == "me" || tail == "freshness" || tail == "report" || strings.HasPrefix(tail, "accounts/"):
+		case tail == "report":
+			allowed["version"] = true
+			allowed["view"] = query.Get("view") == "compact"
+		case tail == "me" || tail == "freshness" || strings.HasPrefix(tail, "accounts/"):
 			allowed["version"] = true
 		}
 	}
@@ -65,4 +71,55 @@ func ratingsBrowserLinks(raw []byte) []byte {
 		return raw
 	}
 	return result
+}
+
+// Reports contain no job links. Write the validated JSON directly, optionally
+// compressing it on the wire without buffering another copy of the payload.
+func writeRatingsReport(w http.ResponseWriter, r *http.Request, data []byte) {
+	w.Header().Add("Vary", "Accept-Encoding")
+	if len(data) < 1024 || !acceptsReportGzip(r.Header.Values("Accept-Encoding")) {
+		upstream(w, http.StatusOK, data)
+		return
+	}
+	gz, err := gzip.NewWriterLevel(w, gzip.BestSpeed)
+	if err != nil {
+		upstream(w, http.StatusOK, data)
+		return
+	}
+	w.Header().Set("Content-Encoding", "gzip")
+	w.WriteHeader(http.StatusOK)
+	_, _ = gz.Write(data)
+	_ = gz.Close()
+}
+
+func acceptsReportGzip(values []string) bool {
+	// A specific coding overrides the wildcard, even when q=0.
+	var wildcard, identity float64
+	gzipQuality := -1.0
+	for _, line := range values {
+		for item := range strings.SplitSeq(line, ",") {
+			name, param, weighted := strings.Cut(item, ";")
+			q := 1.0
+			if weighted {
+				key, value, ok := strings.Cut(param, "=")
+				weight, err := strconv.ParseFloat(strings.TrimSpace(value), 64)
+				if !ok || !strings.EqualFold(strings.TrimSpace(key), "q") || err != nil || !(weight >= 0 && weight <= 1) {
+					weight = 0
+				}
+				q = weight
+			}
+			switch strings.ToLower(strings.TrimSpace(name)) {
+			case "gzip", "x-gzip":
+				gzipQuality = q
+			case "*":
+				wildcard = q
+			case "identity":
+				identity = q
+			}
+		}
+	}
+	if gzipQuality < 0 {
+		gzipQuality = wildcard
+	}
+	return gzipQuality > 0 && gzipQuality >= identity
 }

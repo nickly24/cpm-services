@@ -1,11 +1,14 @@
 package bff
 
 import (
+	"compress/gzip"
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -135,7 +138,8 @@ func TestRatingTransportAndContextFence(t *testing.T) {
 		t.Fatal("published version/filter query lost", w.Code, lastQuery)
 	}
 	before := calls
-	for _, path := range []string{"ratings?division_id=1002", "ratings?division_ids=1002", "ratings?organization_id=2", "ratings?target_division_id=2", "ratings?url=http://evil.example", "ratings?version=a&version=b", "jobs?version=" + job, "versions?limit=1"} {
+	for _, path := range []string{"ratings?division_id=1002", "ratings?division_ids=1002", "ratings?organization_id=2", "ratings?target_division_id=2", "ratings?url=http://evil.example", "ratings?version=a&version=b", "jobs?version=" + job, "versions?limit=1",
+		"report?view=", "report?view=other", "report?view=compact&view=compact", "report?view=compact&offset=1", "table?view=compact", "freshness?view=compact"} {
 		if got := request("GET", "/bff/ratings/"+path, "").Code; got != 400 {
 			t.Fatalf("invalid query accepted %s: %d", path, got)
 		}
@@ -188,7 +192,7 @@ func TestRatingStatusLinksPreserveOtherData(t *testing.T) {
 }
 
 func TestProgressiveRatingRoutesKeepQueriesAndScopeClosed(t *testing.T) {
-	for _, tail := range []string{"table", "freshness"} {
+	for _, tail := range []string{"table", "freshness", "report"} {
 		if ratingsRoute("GET", tail) != "/v1/ratings/divisions/%d/"+tail || ratingsRoute("POST", tail) != "" {
 			t.Fatal("read-only summary route mismatch")
 		}
@@ -198,5 +202,106 @@ func TestProgressiveRatingRoutesKeepQueriesAndScopeClosed(t *testing.T) {
 	}
 	if !ratingsQuery("GET", "table", url.Values{"q": {"Ирина"}, "limit": {"50"}, "offset": {"50"}, "version": {"12345678-abcd-4321-abcd-123456789abc"}}) || ratingsQuery("GET", "freshness", url.Values{"q": {"x"}}) {
 		t.Fatal("table/freshness query contract mismatch")
+	}
+}
+
+func TestRatingsReportEncoding(t *testing.T) {
+	for _, tc := range []struct {
+		encoding string
+		want     bool
+	}{
+		{"", false}, {"identity", false}, {"br, zstd", false},
+		{"gzip, deflate, br", true}, {"GZip; Q=0.8", true}, {"*", true},
+		{"gzip;q=0, *", false}, {"*, gzip;q=0.000", false}, {"gzip;q=invalid", false},
+		{"gzip;q=0.2, identity;q=0.9", false}, {"*;q=0, gzip", true},
+	} {
+		if got := acceptsReportGzip([]string{tc.encoding}); got != tc.want {
+			t.Errorf("Accept-Encoding %q: got gzip=%t", tc.encoding, got)
+		}
+	}
+	if acceptsReportGzip([]string{"*", "gzip;q=0"}) {
+		t.Error("ignored explicit opt-out on second header")
+	}
+}
+
+func TestRatingsReportTransport(t *testing.T) {
+	const version = "12345678-abcd-4321-abcd-123456789abc"
+	const deniedVersion = "12345678-abcd-4321-abcd-123456789ab1"
+	const malformedVersion = "12345678-abcd-4321-abcd-123456789ab2"
+	payload := `{"status":true,"data":{"students":[` + strings.Repeat(`{"name":"Ученик"},`, 500) + `{}]}}`
+	owner := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/v1/auth/me":
+			io.WriteString(w, `{"user":{"division_id":1001,"organization_id":1001,"role":"staff_admin"}}`)
+			return
+		case "/v1/ratings/divisions/1001/report":
+			switch r.URL.RawQuery {
+			case "", "version=" + version + "&view=compact":
+			case "view=compact":
+				io.WriteString(w, `{"status":true,"data":{"students":[]}}`)
+				return
+			case "version=" + deniedVersion + "&view=compact":
+				w.WriteHeader(403)
+				io.WriteString(w, `{"error":"access_denied","private":true}`)
+				return
+			case "version=" + malformedVersion + "&view=compact":
+				io.WriteString(w, payload[:len(payload)-1])
+				return
+			default:
+				t.Errorf("unexpected query %s", r.URL.RawQuery)
+			}
+		case "/v1/ratings/divisions/1001/table":
+		default:
+			t.Errorf("unexpected owner path %s", r.URL.Path)
+		}
+		io.WriteString(w, payload)
+	}))
+	defer owner.Close()
+	s := New(Config{Auth: owner.URL, Ratings: owner.URL, Origin: "http://127.0.0.1:3001"})
+	defer s.Close()
+	id, v := random(), testSession()
+	if err := s.store.Create(t.Context(), id, v); err != nil {
+		t.Fatal(err)
+	}
+	request := func(tail, encoding string) *httptest.ResponseRecorder {
+		r := httptest.NewRequest("GET", "/bff/ratings/"+tail, nil)
+		r.Header.Set("Origin", s.config.Origin)
+		r.Header.Set("X-CPM-Request", "1")
+		r.Header.Set("X-CPM-Context", v.revision)
+		r.Header.Set("Accept-Encoding", encoding)
+		r.AddCookie(&http.Cookie{Name: "cpm_bff", Value: id})
+		w := httptest.NewRecorder()
+		s.ServeHTTP(w, r)
+		return w
+	}
+	for _, tail := range []string{"report", "report?view=compact&version=" + version} {
+		w := request(tail, "gzip, br")
+		vary := w.Header().Values("Vary")
+		if w.Code != 200 || w.Header().Get("Content-Encoding") != "gzip" || w.Header().Get("Cache-Control") != "no-store" ||
+			!slices.Contains(vary, "Origin") || !slices.Contains(vary, "Accept-Encoding") || w.Body.Len() >= len(payload) {
+			t.Fatalf("%s: unexpected response %d, %v, %d bytes", tail, w.Code, w.Header(), w.Body.Len())
+		}
+		gz, err := gzip.NewReader(w.Body)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got, err := io.ReadAll(gz)
+		gz.Close()
+		if err != nil || string(got) != payload {
+			t.Fatalf("report round trip failed: %v", err)
+		}
+		w = request(tail, "br, gzip;q=0")
+		if w.Code != 200 || w.Header().Get("Content-Encoding") != "" || w.Body.String() != payload || !slices.Contains(w.Header().Values("Vary"), "Accept-Encoding") {
+			t.Fatal("identity report changed")
+		}
+	}
+	for tail, code := range map[string]int{
+		"report?view=compact": 200, "table": 200, "report?version=" + deniedVersion + "&view=compact": 403,
+		"report?version=" + malformedVersion + "&view=compact": 502,
+	} {
+		w := request(tail, "gzip")
+		if w.Code != code || w.Header().Get("Content-Encoding") != "" || strings.Contains(w.Body.String(), "private") {
+			t.Fatalf("unexpected response for %s: %d, %v", tail, w.Code, w.Header())
+		}
 	}
 }
