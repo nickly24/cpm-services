@@ -19,6 +19,8 @@ func testsRoute(method, tail string) (string, string) {
 	global := "/v1/tests/"
 	key := method + " " + tail
 	switch key {
+	case "PUT folders":
+		return division + tail, ""
 	case "POST multitests":
 		return division + "multitests", ""
 	case "GET bank":

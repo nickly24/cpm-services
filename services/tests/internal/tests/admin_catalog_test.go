@@ -72,6 +72,7 @@ func adminCatalogCore(t *testing.T, org int64, calls *atomic.Int64) *httptest.Se
 		var in struct {
 			OrganizationID int64   `json:"organization_id"`
 			DivisionIDs    []int64 `json:"division_ids"`
+			DirectionID    *int64  `json:"direction_id"`
 			DirectionIDs   []int64 `json:"direction_ids"`
 		}
 		if json.NewDecoder(r.Body).Decode(&in) != nil || in.OrganizationID != org {
@@ -80,6 +81,9 @@ func adminCatalogCore(t *testing.T, org int64, calls *atomic.Int64) *httptest.Se
 		refs := References{Organization: Reference{ID: org, Active: true}, Divisions: []Reference{}, Directions: []Reference{}}
 		for _, id := range in.DivisionIDs {
 			refs.Divisions = append(refs.Divisions, Reference{ID: id, Name: fmt.Sprint("Подразделение ", id), Active: true})
+		}
+		if in.DirectionID != nil {
+			refs.Direction = &Reference{ID: *in.DirectionID, Active: true}
 		}
 		for _, id := range in.DirectionIDs {
 			refs.Directions = append(refs.Directions, Reference{ID: id, Name: fmt.Sprint("Направление ", id), Active: true})

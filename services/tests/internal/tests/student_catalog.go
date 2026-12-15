@@ -33,6 +33,7 @@ type StudentSessionSummary struct {
 }
 
 type StudentCatalogItem struct {
+	FolderName       string                 `json:"folder_name,omitempty"`
 	MultiMode        string                 `json:"multitest_mode,omitempty"`
 	QuestionCount    int                    `json:"question_count,omitempty"`
 	ID               bson.ObjectID          `json:"id"`
@@ -56,6 +57,7 @@ type StudentCatalogItem struct {
 }
 
 type StudentCatalogView struct {
+	Navigation *Navigation          `json:"navigation,omitempty"`
 	Items      []StudentCatalogItem `json:"items"`
 	Total      int64                `json:"total"`
 	Limit      int64                `json:"limit"`
@@ -83,6 +85,7 @@ type studentCatalogRow struct {
 }
 
 type studentCatalogQuery struct {
+	Folders                   *folderFilter
 	Online, External          bson.M
 	Limit, Offset             int64
 	Status                    string
@@ -225,7 +228,7 @@ func studentCatalogPipeline(q studentCatalogQuery, a Actor, division int64, inac
 		page = append(page, studentCatalogAttemptStages(a, division, inactive, now)...)
 	}
 	page = append(page, catalogStage("$unset", bson.A{"sort_kind", "sort_time", "attempts", "direction_active"}))
-	pipeline = append(pipeline, catalogStage("$facet", bson.M{"totals": mongo.Pipeline{catalogStage("$count", "total")}, "items": page}))
+	pipeline = append(pipeline, q.Folders.facet(bson.M{"totals": mongo.Pipeline{catalogStage("$count", "total")}, "items": page}, nil))
 	return pipeline
 }
 
@@ -311,6 +314,12 @@ func (s *Server) studentCatalog(r *http.Request, a Actor, division int64) (any, 
 	if e != nil {
 		return nil, 0, e
 	}
+	if !q.Overview {
+		q.Folders, e = s.folderFilter(r, a, division, q.Online)
+		if e != nil {
+			return nil, 0, e
+		}
+	}
 	now := time.Now().UTC().Truncate(time.Millisecond)
 	directions := map[int64]Reference{}
 	if q.filtersAttempts() {
@@ -332,8 +341,9 @@ func (s *Server) studentCatalog(r *http.Request, a Actor, division int64) (any, 
 	}
 	defer cur.Close(r.Context())
 	var pages []struct {
-		Items  []studentCatalogRow `bson:"items"`
-		Totals []struct {
+		Navigation []folderRow
+		Items      []studentCatalogRow `bson:"items"`
+		Totals     []struct {
 			Total int64 `bson:"total"`
 		} `bson:"totals"`
 	}
@@ -360,6 +370,7 @@ func (s *Server) studentCatalog(r *http.Request, a Actor, division int64) (any, 
 		}
 	}
 	out := StudentCatalogView{Items: []StudentCatalogItem{}, Limit: q.Limit, Offset: q.Offset, ServerTime: now}
+	out.Navigation = q.Folders.view(pages[0].Navigation, false, nil)
 	if len(pages[0].Totals) == 1 {
 		out.Total = pages[0].Totals[0].Total
 	}
@@ -369,6 +380,7 @@ func (s *Server) studentCatalog(r *http.Request, a Actor, division int64) (any, 
 			return nil, 0, unavailable
 		}
 		item := buildStudentCatalogItem(row, ref, now)
+		item.FolderName = q.Folders.name(row.ID, row.DirectionID)
 		if q.filtersAttempts() && item.Status != row.Status {
 			return nil, 0, unavailable
 		}

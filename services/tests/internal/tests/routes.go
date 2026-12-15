@@ -15,6 +15,7 @@ type routeSpec struct {
 
 func (s *Server) specs() []routeSpec {
 	routes := []routeSpec{
+		{"PUT /v1/tests/divisions/{division}/folders", "Изменить папки тестов подразделения", s.changeFolder, FolderCommand{}, FolderResult{}},
 		{"POST /v1/tests/divisions/{division}/multitests", "Создать мультитест", s.multiSave, MultiDTO{}, TestView{}},
 		{"PUT /v1/tests/divisions/{division}/multitests/{test}", "Изменить мультитест", s.multiSave, MultiDTO{}, TestView{}},
 		{"GET /v1/tests/bank", "Банк своей организации: tests.view; чужие подразделения только при открытии теста в банк", s.bank, nil, ListView{}},
@@ -105,6 +106,11 @@ func openAPI() map[string]any {
 			}
 		}
 		if method == "GET" {
+			if strings.HasSuffix(path, "/student-catalog") || strings.HasSuffix(path, "/{division}/tests") {
+				for _, name := range []string{"folders", "folder_id"} {
+					parameters = append(parameters, map[string]any{"name": name, "in": "query", "schema": map[string]any{"type": "string"}})
+				}
+			}
 			if strings.HasSuffix(path, "/student-catalog") {
 				for _, name := range []string{"limit", "offset", "q", "direction_id", "status", "date_from", "date_to", "overview", "include_external"} {
 					parameters = append(parameters, map[string]any{"name": name, "in": "query", "schema": map[string]any{"type": "string"}})

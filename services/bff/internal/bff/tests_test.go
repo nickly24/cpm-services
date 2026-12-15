@@ -80,6 +80,7 @@ func TestTestsRoutesStayInSelectedCabinet(t *testing.T) {
 		{"GET", "catalog?view=admin&limit=6&offset=12&q=право&status=hidden&date_from=2026-10-01&date_to=2026-10-20&include_external=true", "/v1/tests/divisions/1001/tests"},
 		{"GET", "bank?view=admin&limit=6&offset=12&is_archived=all&include_external=false", "/v1/tests/bank"},
 		{"GET", "catalog-with-access", "/v1/tests/divisions/1001/catalog-with-access"},
+		{"PUT", "folders", "/v1/tests/divisions/1001/folders"},
 		{"GET", "bank", "/v1/tests/bank"},
 		{"POST", id + "/copy", "/v1/tests/divisions/1001/tests/" + id + "/copy"},
 		{"POST", "drafts", "/v1/tests/divisions/1001/drafts"},

@@ -48033,6 +48033,22 @@
             "schema": {
               "type": "boolean"
             }
+          },
+          {
+            "name": "folders",
+            "description": "1 — включить папки подразделения и счётчики после фильтрации",
+            "schema": {
+              "type": "string"
+            },
+            "in": "query"
+          },
+          {
+            "name": "folder_id",
+            "description": "ID папки или none для тестов без папки. Требует folders=1 и direction_id.",
+            "schema": {
+              "type": "string"
+            },
+            "in": "query"
           }
         ],
         "responses": {
@@ -48238,6 +48254,9 @@
                               },
                               "updated_by": {
                                 "type": "integer"
+                              },
+                              "folder_name": {
+                                "type": "string"
                               }
                             },
                             "type": "object"
@@ -48252,6 +48271,54 @@
                         },
                         "total": {
                           "type": "integer"
+                        },
+                        "navigation": {
+                          "type": "object",
+                          "properties": {
+                            "revision": {
+                              "type": "integer"
+                            },
+                            "directions": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "integer"
+                                  },
+                                  "count": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "additionalProperties": false
+                              }
+                            },
+                            "folders": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "title": {
+                                    "type": "string"
+                                  },
+                                  "direction_id": {
+                                    "type": "integer"
+                                  },
+                                  "color": {
+                                    "type": "integer"
+                                  },
+                                  "count": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "additionalProperties": false
                         }
                       },
                       "type": "object"
@@ -78849,6 +78916,22 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "folders",
+            "description": "1 — включить папки подразделения и счётчики после фильтрации",
+            "schema": {
+              "type": "string"
+            },
+            "in": "query"
+          },
+          {
+            "name": "folder_id",
+            "description": "ID папки или none для тестов без папки. Требует folders=1 и direction_id.",
+            "schema": {
+              "type": "string"
+            },
+            "in": "query"
           }
         ],
         "responses": {
@@ -79089,6 +79172,9 @@
                               },
                               "multitest_mode": {
                                 "type": "string"
+                              },
+                              "folder_name": {
+                                "type": "string"
                               }
                             },
                             "type": "object"
@@ -79107,6 +79193,54 @@
                         },
                         "total": {
                           "type": "integer"
+                        },
+                        "navigation": {
+                          "type": "object",
+                          "properties": {
+                            "revision": {
+                              "type": "integer"
+                            },
+                            "directions": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "integer"
+                                  },
+                                  "count": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "additionalProperties": false
+                              }
+                            },
+                            "folders": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "title": {
+                                    "type": "string"
+                                  },
+                                  "direction_id": {
+                                    "type": "integer"
+                                  },
+                                  "color": {
+                                    "type": "integer"
+                                  },
+                                  "count": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "additionalProperties": false
                         }
                       },
                       "type": "object"
@@ -81997,6 +82131,102 @@
         ],
         "summary": "Изменить мультитест",
         "description": " Организация и подразделение берутся из BFF session. Изменения требуют Origin http://127.0.0.1:3001; устаревший контекст получает409."
+      }
+    },
+    "/bff/tests/folders": {
+      "put": {
+        "summary": "Изменить папки в выбранном подразделении. Для возврата из папки передайте пустой folder_id.",
+        "parameters": [
+          {
+            "name": "X-CPM-Request",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "const": "1"
+            }
+          },
+          {
+            "name": "X-CPM-Context",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "create",
+                      "edit",
+                      "move",
+                      "delete"
+                    ]
+                  },
+                  "direction_id": {
+                    "type": "integer"
+                  },
+                  "revision": {
+                    "type": "integer"
+                  },
+                  "folder_id": {
+                    "type": "string"
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "color": {
+                    "type": "integer"
+                  },
+                  "test_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Изменение сохранено",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "boolean"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "revision": {
+                          "type": "integer"
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Конфликт версии или названия"
+          }
+        }
       }
     }
   },
