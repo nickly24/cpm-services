@@ -131,6 +131,7 @@ func TestMonitoringMongoIntegration(t *testing.T) {
 				a.Result = &GradeResult{Score: 91 * (i % 2), Questions: []QuestionResult{{QuestionID: 1, IsCorrect: true}}}
 			case i <= 305:
 				a.CalculationStatus = "failed"
+				a.Result = &GradeResult{Score: 100} // stale result must not affect the sort
 			default:
 				a.CalculationStatus = []string{"queued", "processing", "retrying"}[i%3]
 			}
@@ -250,7 +251,18 @@ func TestMonitoringMongoIntegration(t *testing.T) {
 	viewer := Actor{Role: "staff_admin", OrganizationID: 7, Permissions: map[string]Permission{"test-results": {View: true}}}
 	page(s.attemptList, viewer, search, 0, 0)
 	page(s.attemptList, viewer, "&search="+url.QueryEscape("Аккаунт 42"), 7, 7)
-	sub := page(s.submissionList, admin, "&calculation_status=ready&offset=290", 300, 10)[0]
+	// Equal scores retain the previous order, including across page boundaries.
+	for offset, ids := range map[int][]int64{
+		0: {299, 297}, 149: {1, 300}, 299: {2, 320},
+	} {
+		items := page(s.submissionList, admin, fmt.Sprintf("&offset=%d", offset), 320, 10)
+		for i, id := range ids {
+			if items[i]["account_id"] != id {
+				t.Fatalf("index %d: got %v, want account %d", offset+i, items[i], id)
+			}
+		}
+	}
+	sub := page(s.submissionList, admin, "&calculation_status=ready&offset=295", 300, 5)[0]
 	if sub["account_id"] != int64(10) || sub["full_name"] != "Ученик 010" || sub["result"].(map[string]int)["score"] != 0 || sub["answered_count"] != 1 || sub["revision"] != int64(13) || sub["calculation_revision"] != int64(3) {
 		t.Fatal(sub)
 	}

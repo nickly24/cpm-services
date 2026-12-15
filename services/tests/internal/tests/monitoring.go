@@ -157,9 +157,12 @@ func (s *Server) compactMonitoringPage(r *http.Request, actor Actor, division in
 		"test_id": 1, "account_id": 1, "revision": 1, "started_at": 1, "submission_id": 1,
 		"answered_count": catalogSize("$answers"), "total_questions": catalogSize("$question_order"),
 	}
+	order := bson.D{{Key: "started_at", Value: -1}, {Key: "_id", Value: -1}}
 	if submitted {
 		projection["accepted_at"], projection["calculation_status"], projection["calculation_revision"] = 1, 1, 1
-		projection["score"] = "$result.score"
+		// A pending recalculation must rank below a confirmed zero even if an old result exists.
+		projection["score"] = catalogExpr("$cond", catalogExpr("$eq", "$calculation_status", "ready"), "$result.score", nil)
+		order = append(bson.D{{Key: "score", Value: -1}}, order...)
 	} else {
 		status := monitoringStatus(now)
 		switch state := r.URL.Query().Get("status"); state {
@@ -194,7 +197,7 @@ func (s *Server) compactMonitoringPage(r *http.Request, actor Actor, division in
 		catalogStage("$facet", bson.M{
 			"totals": mongo.Pipeline{catalogStage("$count", "total")},
 			"items": mongo.Pipeline{
-				catalogStage("$sort", bson.D{{Key: "started_at", Value: -1}, {Key: "_id", Value: -1}}),
+				catalogStage("$sort", order),
 				catalogStage("$skip", offset), catalogStage("$limit", limit),
 			},
 		}),
