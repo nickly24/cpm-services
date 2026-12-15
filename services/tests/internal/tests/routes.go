@@ -125,6 +125,14 @@ func openAPI() map[string]any {
 					parameters = append(parameters, map[string]any{"name": name, "in": "query", "schema": map[string]any{"type": "string"}})
 				}
 			}
+			if strings.HasSuffix(path, "/attempts") || strings.HasSuffix(path, "/submissions") {
+				parameters = append(parameters,
+					map[string]any{"name": "view", "in": "query", "description": "compact возвращает страницу мониторинга без вопросов и ответов. Требуются test_id и test-results.view", "schema": map[string]any{"type": "string", "enum": []string{"compact"}}},
+					map[string]any{"name": "search", "in": "query", "description": "Поиск по отображаемому имени в режиме compact", "schema": map[string]any{"type": "string", "maxLength": 500}})
+			}
+			if strings.HasSuffix(path, "/attempts") {
+				parameters = append(parameters, map[string]any{"name": "status", "in": "query", "description": "Статус попыток в режиме compact", "schema": map[string]any{"type": "string", "enum": []string{"all", "active", "in_progress", "expired_pending_upload", "accepted"}}})
+			}
 			for suffix, name := range map[string]string{"/attempts": "practice", "/submissions": "calculation_status", "/drafts": "state"} {
 				if strings.HasSuffix(path, suffix) {
 					parameters = append(parameters, map[string]any{"name": name, "in": "query", "schema": map[string]any{"type": "string"}})

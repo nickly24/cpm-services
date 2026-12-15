@@ -860,6 +860,9 @@ func (s *Server) attemptList(r *http.Request, actor Actor, division int64) (any,
 		return nil, 0, bad("invalid_practice_filter")
 	}
 	filter["practice"] = practice == "true"
+	if r.URL.Query().Get("view") == "compact" {
+		return s.compactMonitoringPage(r, actor, division, filter, limit, offset, false)
+	}
 	return s.listAttempts(r, filter, limit, offset, false)
 }
 func (s *Server) listAttempts(r *http.Request, filter bson.M, limit, offset int64, submitted bool) (any, int, error) {
@@ -935,6 +938,9 @@ func (s *Server) submissionList(r *http.Request, actor Actor, division int64) (a
 	if e != nil {
 		return nil, 0, e
 	}
+	if r.URL.Query().Get("view") == "compact" {
+		return s.compactMonitoringPage(r, actor, division, filter, limit, offset, true)
+	}
 	return s.listAttempts(r, filter, limit, offset, true)
 }
 func (s *Server) loadSubmission(r *http.Request, actor Actor) (Attempt, error) {
@@ -1005,37 +1011,4 @@ func (s *Server) reviewSubmission(r *http.Request, actor Actor, _ int64) (any, i
 		questions, order = job.Questions, job.QuestionOrder
 	}
 	return map[string]any{"submission": submissionView(a), "questions": questions, "answers": a.Answers, "question_order": order, "question_results": a.Result.Questions, "excluded_question_ids": a.ExcludedQuestionIDs}, 200, nil
-}
-func (s *Server) submissionStats(r *http.Request, actor Actor, division int64) (any, int, error) {
-	filter, e := submissionFilter(r, actor, division)
-	if e != nil {
-		return nil, 0, e
-	}
-	cursor, e := s.Store.Attempts().Find(r.Context(), filter, options.Find().SetProjection(bson.M{"calculation_status": 1, "result.score": 1}))
-	if e != nil {
-		return nil, 0, e
-	}
-	defer cursor.Close(r.Context())
-	rows := []Attempt{}
-	if e = cursor.All(r.Context(), &rows); e != nil {
-		return nil, 0, e
-	}
-	ready, queued, failed, sum := 0, 0, 0, 0
-	for _, a := range rows {
-		switch a.CalculationStatus {
-		case "ready":
-			ready++
-			sum += a.Result.Score
-		case "failed":
-			failed++
-		default:
-			queued++
-		}
-	}
-	var average *float64
-	if ready > 0 {
-		v := float64(sum) / float64(ready)
-		average = &v
-	}
-	return map[string]any{"division_id": division, "accepted": len(rows), "ready": ready, "queued": queued, "failed": failed, "average_score": average}, 200, nil
 }

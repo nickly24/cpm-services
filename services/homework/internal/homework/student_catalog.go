@@ -17,15 +17,15 @@ var studentStatusSQL = map[string]string{
 	"undone":    "(submission_state NOT IN ('submitted','in_review','graded') AND NOT (submission_state='none' AND result IS NOT NULL))",
 }
 
-type studentCatalogQuery struct {
+type catalogPageQuery struct {
 	Page, Limit          int
 	Status, Type, Search string
 }
 
-func parseStudentCatalog(r *http.Request) (studentCatalogQuery, error) {
+func parseCatalogPage(r *http.Request, statuses map[string]string) (catalogPageQuery, error) {
 	q := r.URL.Query()
-	out := studentCatalogQuery{Page: 1, Limit: 12, Status: "all", Type: q.Get("type"), Search: strings.TrimSpace(q.Get("search"))}
-	for _, key := range []string{"page", "limit", "status", "type", "search"} {
+	out := catalogPageQuery{Page: 1, Limit: 12, Status: "all", Type: q.Get("type"), Search: strings.TrimSpace(q.Get("search"))}
+	for _, key := range []string{"view", "page", "limit", "status", "type", "search"} {
 		if len(q[key]) > 1 {
 			return out, bad("invalid_filter")
 		}
@@ -44,7 +44,7 @@ func parseStudentCatalog(r *http.Request) (studentCatalogQuery, error) {
 	if q.Has("status") {
 		out.Status = q.Get("status")
 	}
-	if _, ok := studentStatusSQL[out.Status]; !ok {
+	if _, ok := statuses[out.Status]; !ok {
 		return out, bad("invalid_filter")
 	}
 	if q.Has("after") || q.Has("account_id") || q.Has("type_id") || q.Has("published") {
@@ -67,7 +67,7 @@ func (s *Server) studentAssignments(r *http.Request, a Actor, d int64, ref Refer
 	if member.Role != "student" {
 		return nil, 0, denied
 	}
-	query, err := parseStudentCatalog(r)
+	query, err := parseCatalogPage(r, studentStatusSQL)
 	if err != nil {
 		return nil, 0, err
 	}

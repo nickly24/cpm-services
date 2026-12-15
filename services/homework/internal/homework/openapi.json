@@ -563,7 +563,7 @@
           {
             "name": "page",
             "in": "query",
-            "description": "Student-only numbered page mode, clamped to available pages.",
+            "description": "Numbered page, clamped to available pages. Student catalogue by default, staff catalogue with view=admin.",
             "schema": {
               "type": "integer",
               "minimum": 1,
@@ -573,7 +573,7 @@
           {
             "name": "status",
             "in": "query",
-            "description": "Student page status; counters stay independent of this tab.",
+            "description": "Student tabs use all, undone, in_review, revision and done. Admin tabs use all, hidden, active and ended (Moscow date).",
             "schema": {
               "type": "string",
               "enum": [
@@ -581,7 +581,10 @@
                 "undone",
                 "in_review",
                 "revision",
-                "done"
+                "done",
+                "hidden",
+                "active",
+                "ended"
               ],
               "default": "all"
             }
@@ -589,16 +592,27 @@
           {
             "name": "type",
             "in": "query",
-            "description": "Student page: exact type name, or all.",
+            "description": "Exact type name in numbered page mode, or all.",
             "schema": {
               "type": "string",
               "maxLength": 100
             }
+          },
+          {
+            "name": "view",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "admin"
+              ]
+            },
+            "description": "Use admin with page for the staff catalogue. Requires assignments.view."
           }
         ],
         "responses": {
           "200": {
-            "description": "Cursor mode: existing items with workspace/has_more/next_cursor. Student page mode: items with homework_id/name/type, deadline, own submission state/flags and result; counts {all,undone,in_review,revision,done}; pagination {current_page,total_pages,total_items,items_per_page}. Limit in page mode: 1..100, default 12. Empty results have current_page=total_pages=1. Page cannot be mixed with after/account_id/type_id/published.",
+            "description": "Cursor mode: existing items with workspace/has_more/next_cursor. Student page mode: items with homework_id/name/type, deadline, own submission state/flags and result; counts {all,undone,in_review,revision,done}; pagination {current_page,total_pages,total_items,items_per_page}. Limit in page mode: 1..100, default 12. Empty results have current_page=total_pages=1. Page cannot be mixed with after/account_id/type_id/published. With view=admin and page, items are assignment cards in ID order with the same pagination metadata and no student counters.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1232,7 +1246,14 @@
             "name": "status",
             "in": "query",
             "schema": {
-              "type": "string"
+              "type": "string",
+              "enum": [
+                "all",
+                "submitted",
+                "in_progress",
+                "overdue",
+                "not_started"
+              ]
             }
           },
           {
@@ -1248,11 +1269,33 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "view",
+            "in": "query",
+            "description": "Omit for the existing workspace cursor format.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "summary",
+                "compact"
+              ]
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "description": "Only for view=compact. Cannot be combined with after.",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
           }
         ],
         "responses": {
           "200": {
-            "description": "Success",
+            "description": "With view=summary returns homework and analytics (total_students, submitted, in_progress, overdue, average_score) without paging parameters. With view=compact returns items (account_id, full_name, group_id, group_name, submission_state, legacy_result), total, offset, limit (1..200), has_more, deadline. Both modes respect the requesting user’s scope, group, name and status filters. Without view returns items with workspace, total, has_more and next_cursor.",
             "content": {
               "application/json": {
                 "schema": {

@@ -146,6 +146,9 @@ func (s *Server) assignments(r *http.Request, a Actor, d int64, ref References) 
 	if a.Role != "student" && a.Role != "proctor" && !a.Can("assignments", false) {
 		return nil, 0, denied
 	}
+	if r.URL.Query().Get("view") == "admin" {
+		return s.adminAssignments(r, a, d)
+	}
 	if r.URL.Query().Has("page") {
 		return s.studentAssignments(r, a, d, ref)
 	}
@@ -455,62 +458,6 @@ func (s *Server) manualBulk(r *http.Request, a Actor, d int64, ref References) (
 		}
 	}
 	return map[string]any{"passed": passed, "skipped": skipped, "skipped_files": files, "errors": errs}, 200, nil
-}
-func (s *Server) assignmentStudents(r *http.Request, a Actor, d int64, ref References) (any, int, error) {
-	if a.Role != "proctor" && !a.Can("assignments", false) {
-		return nil, 0, denied
-	}
-	n, e := id(r, "assignment")
-	if e != nil {
-		return nil, 0, e
-	}
-	h, e := s.assignment(r.Context(), s.DB, a, d, n, false)
-	if e != nil {
-		return nil, 0, e
-	}
-	limit, after, e := page(r)
-	if e != nil {
-		return nil, 0, e
-	}
-	items := []any{}
-	total := 0
-	search := strings.ToLower(r.URL.Query().Get("search"))
-	group, e := queryID(r, "group_id")
-	if e != nil {
-		return nil, 0, e
-	}
-	filter := r.URL.Query().Get("status")
-	if filter != "" && filter != "all" && filter != "submitted" && filter != "overdue" && filter != "in_progress" && filter != "not_started" {
-		return nil, 0, bad("invalid_status")
-	}
-	for _, m := range ref.Members {
-		if m.Role != "student" || !a.Access(m) || group > 0 && (m.GroupID == nil || *m.GroupID != group) || search != "" && !strings.Contains(strings.ToLower(m.FullName), search) {
-			continue
-		}
-		v, e := s.workspaceData(r, a, d, ref, h, m.AccountID)
-		if e != nil {
-			return nil, 0, e
-		}
-		result, _ := v["legacy_result"].(map[string]any)
-		done := result != nil && num(result["status"]) == 1
-		over := stamp(h["deadline"]).Format("2006-01-02") < time.Now().In(moscow).Format("2006-01-02")
-		if filter == "submitted" && !done || filter == "overdue" && (done || !over) || filter == "in_progress" && (done || over) || filter == "not_started" && result != nil {
-			continue
-		}
-		total++
-		if m.AccountID > after && len(items) < limit+1 {
-			items = append(items, map[string]any{"account_id": m.AccountID, "full_name": m.FullName, "group_id": m.GroupID, "group_name": m.GroupName, "workspace": v})
-		}
-	}
-	more := len(items) > limit
-	if more {
-		items = items[:limit]
-	}
-	var cursor any
-	if len(items) > 0 {
-		cursor = items[len(items)-1].(map[string]any)["account_id"]
-	}
-	return map[string]any{"items": items, "total": total, "has_more": more, "next_cursor": cursor}, 200, nil
 }
 func (s *Server) report(r *http.Request, a Actor, d int64, ref References) (any, int, error) {
 	if a.Role != "student" && a.Role != "proctor" && a.Role != "supervisor" && !a.Can("assignments", false) {

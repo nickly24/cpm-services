@@ -74,12 +74,15 @@ func (s *Server) fileMeta(ctx context.Context, db DBTX, fileID int64, sub, h map
 	if e != nil {
 		return nil, e
 	}
+	return namedFile(f, sub, h, m), nil
+}
+func namedFile(f, sub, h map[string]any, m Member) map[string]any {
 	t := stamp(sub["submitted_at_utc"])
 	if t.IsZero() {
 		t = stamp(f["created_at"])
 	}
 	f["filename"] = fileName(m.FullName, str(h["name"]), t)
-	return f, nil
+	return f
 }
 func (s *Server) workspaceData(r *http.Request, a Actor, d int64, ref References, h map[string]any, account int64) (map[string]any, error) {
 	m, e := ref.Member(account)
@@ -116,7 +119,6 @@ func (s *Server) workspaceData(r *http.Request, a Actor, d int64, ref References
 	if e == missing {
 		result = nil
 	}
-	graded := result != nil && num(result["status"]) == 1
 	var j map[string]any
 	if sub != nil {
 		j, e = one(r.Context(), s.DB, "SELECT * FROM hw_jobs WHERE submission_id=? AND status IN ('uploading','queued','running','retry') ORDER BY created_at DESC LIMIT 1", sub["id"])
@@ -131,18 +133,37 @@ func (s *Server) workspaceData(r *http.Request, a Actor, d int64, ref References
 	if e != nil {
 		return nil, e
 	}
+	return workspaceView(a, ref, h, sub, result, j, limits, func(id int64) (any, error) {
+		return s.fileMeta(r.Context(), s.DB, id, sub, h, m)
+	})
+}
+
+func visibleSubmission(a Actor, sub map[string]any) bool {
+	if sub == nil {
+		return false
+	}
+	switch str(sub["state"]) {
+	case "none", "uploading", "processing", "draft":
+		return a.Role == "student"
+	}
+	return true
+}
+
+// The journal and the single workspace share the same projection and draft privacy.
+func workspaceView(a Actor, ref References, h, sub, result, j map[string]any, limits Settings, file func(int64) (any, error)) (map[string]any, error) {
+	state := str(sub["state"])
+	graded := result != nil && num(result["status"]) == 1
 	visible := map[string]any{"state": "none", "has_file": false, "has_draft": false}
-	private := a.Role != "student" && (state == "none" || state == "uploading" || state == "processing" || state == "draft")
-	if sub != nil && !private {
+	if visibleSubmission(a, sub) {
 		visible = map[string]any{"id": sub["id"], "state": state, "submitted_at_utc": sub["submitted_at_utc"], "revision_count": sub["revision_count"], "revision_comment": sub["revision_comment"], "has_file": num(sub["current_file_id"]) > 0, "has_draft": a.Role == "student" && num(sub["draft_file_id"]) > 0}
-		current, e := s.fileMeta(r.Context(), s.DB, num(sub["current_file_id"]), sub, h, m)
+		current, e := file(num(sub["current_file_id"]))
 		if e != nil {
 			return nil, e
 		}
 		visible["current_file"] = current
 		visible["draft_file"] = nil
 		if a.Role == "student" {
-			draft, e := s.fileMeta(r.Context(), s.DB, num(sub["draft_file_id"]), sub, h, m)
+			draft, e := file(num(sub["draft_file_id"]))
 			if e != nil {
 				return nil, e
 			}
