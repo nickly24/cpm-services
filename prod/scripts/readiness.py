@@ -27,6 +27,6 @@ def ready(ports):
 if __name__=='__main__':
  p=argparse.ArgumentParser();p.add_argument('--timeout',type=int,default=240);p.add_argument('--ports',default=str(Path(__file__).resolve().parents[1]/'service-ports.json'));a=p.parse_args();ports=json.loads(Path(a.ports).read_text());end=time.monotonic()+a.timeout;failure=''
  while time.monotonic()<end:
-  try:ready(ports);print('PASS: twelve readiness checks, BFF CORS and unauthorized access');break
+  try:ready(ports);print('PASS:',len(ports),'readiness checks, BFF CORS and unauthorized access');break
   except (ValueError,subprocess.SubprocessError,OSError) as e:failure=type(e).__name__+': '+str(e) if isinstance(e,ValueError) else type(e).__name__;time.sleep(3)
  else:raise SystemExit('readiness timeout: '+failure)

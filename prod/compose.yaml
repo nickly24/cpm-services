@@ -559,6 +559,38 @@ services:
       cpm.watchdog: 'true'
       cpm.port: '8014'
       cpm.liveness: /health/live
+  ai-studio:
+    image: ${IMAGE_AI_STUDIO:?Frozen release digest required}
+    restart: unless-stopped
+    environment:
+      STUDIO_MODEL: gpt-6.2-sol
+    volumes:
+    - /etc/cpm/prod/ai-studio.key:/run/secrets/aitunnel:ro
+    - /var/lib/cpm/ai-studio:/data
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8015/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 20s
+      timeout: 8s
+      retries: 4
+      start_period: 10s
+    mem_limit: 384m
+    memswap_limit: 384m
+    cgroup_parent: cpm.slice
+    stop_grace_period: 115s
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '3'
+    networks: [backend]
+    labels:
+      cpm.managed: 'true'
+      cpm.watchdog: 'true'
+      cpm.port: '8015'
+      cpm.liveness: /health/live
 networks:
   backend:
     external: true

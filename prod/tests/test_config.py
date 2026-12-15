@@ -2,7 +2,7 @@ import json,unittest
 from pathlib import Path
 PROD=Path(__file__).resolve().parents[1]
 class ProductionConfigTest(unittest.TestCase):
- def test_all_applications_have_ports(self):self.assertEqual(len(json.loads((PROD/'service-ports.json').read_text())),12)
+ def test_all_applications_have_ports(self):self.assertEqual(len(json.loads((PROD/'service-ports.json').read_text())),13)
  def test_runtime_is_external(self):
   text=(PROD/'compose.yaml').read_text();self.assertNotIn('host.docker.internal',text);self.assertNotIn('cpm_dev',text);self.assertNotIn('build:',text);self.assertNotIn('ports:',text);self.assertNotIn('depends_on:',text)
  def test_exact_origins_and_live_sources(self):
