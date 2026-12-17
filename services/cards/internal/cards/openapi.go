@@ -48,7 +48,7 @@ func success(s map[string]any) map[string]any {
 func (s *Server) openAPI() map[string]any {
 	paths := map[string]any{}
 	schemas := map[string]any{}
-	for _, dto := range []any{Theme{}, Card{}, Stats{}, Settings{}, Batch{}, View{}, Node{}, DirectionView{}, Preview{}, PreviewSummary{}, Session{}, ThemeDTO{}, CardDTO{}, RevisionDTO{}, MarkDTO{}, SessionEdit{}, TransformDTO{}, Receipt{}, ImportProof{}, ImportTarget{}} {
+	for _, dto := range []any{Theme{}, Card{}, Deck{}, DeckItem{}, DeckInput{}, Stats{}, Settings{}, Batch{}, View{}, Node{}, DirectionView{}, Preview{}, PreviewSummary{}, Session{}, ThemeDTO{}, CardDTO{}, RevisionDTO{}, MarkDTO{}, SessionEdit{}, TransformDTO{}, Receipt{}, ImportProof{}, ImportTarget{}} {
 		t := reflect.TypeOf(dto)
 		schemas[t.Name()] = schema(t)
 	}
@@ -67,12 +67,12 @@ func (s *Server) openAPI() map[string]any {
 				name := strings.Trim(segment, "{}")
 				def := map[string]any{"type": "string"}
 				switch name {
-				case "theme", "card", "direction":
+				case "theme", "card", "direction", "deck":
 					def = map[string]any{"type": "integer", "minimum": 1}
 				case "batch":
 					def = map[string]any{"type": "integer", "minimum": 0}
 				case "kind":
-					def["enum"] = []string{"manual", "test"}
+					def["enum"] = []string{"manual", "test", "deck"}
 				case "session":
 					def["pattern"] = "^[a-f0-9]{32}$"
 				case "command":
@@ -102,11 +102,15 @@ func (s *Server) openAPI() map[string]any {
 		if strings.Contains(path, "/batches/") {
 			params = append(params, map[string]any{"name": "study_mode", "in": "query", "schema": map[string]any{"type": "string", "enum": []string{"all", "unlearned", "learned", "stale"}}})
 		}
-		if method != "GET" && (strings.Contains(path, "/themes") || strings.HasSuffix(path, "/transforms") || strings.HasSuffix(path, "/imports/parse") || strings.Contains(path, "/sessions/")) {
+		if method != "GET" && (strings.HasSuffix(path, "/decks") || strings.Contains(path, "/themes") || strings.HasSuffix(path, "/transforms") || strings.HasSuffix(path, "/imports/parse") || strings.Contains(path, "/sessions/")) {
 			params = append(params, map[string]any{"name": "Idempotency-Key", "in": "header", "required": false, "description": "UUID or case-sensitive ASCII [A-Za-z0-9:_-] key, 8..128 characters, retained for one logical command. Parse identity uses source bytes SHA256 and target fields; multipart boundaries and filenames do not affect identity. The same account and organization replay the original committed result; changing the command or body conflicts. Current permissions are checked on every replay.", "schema": map[string]any{"type": "string", "minLength": 8, "maxLength": 128, "pattern": "^[A-Za-z0-9:_-]+$"}})
 		}
 		output := map[string]any{"type": "object"}
 		switch {
+		case method == "GET" && strings.HasSuffix(path, "/decks/{deck}"):
+			output = ref("Deck")
+		case method == "GET" && strings.HasSuffix(path, "/decks"):
+			output = map[string]any{"type": "object", "properties": map[string]any{"decks": map[string]any{"type": "array", "items": ref("Deck")}, "directions": schema(reflect.TypeOf([]Direction{})), "can_edit": map[string]any{"type": "boolean"}}}
 		case strings.HasSuffix(path, "/sections/{kind}/{section}"):
 			output = ref("View")
 		case strings.HasSuffix(path, "/settings"):
@@ -146,6 +150,8 @@ func (s *Server) openAPI() map[string]any {
 				if method == "PUT" {
 					required = append(required, "expected_revision")
 				}
+			case DeckInput:
+				required = []string{"action"}
 			case CardDTO:
 				required = []string{"question", "answer"}
 				if method == "PUT" {
@@ -178,5 +184,5 @@ func (s *Server) openAPI() map[string]any {
 		"security":  []any{map[string]any{"bearerAuth": []string{}}},
 		"responses": map[string]any{"200": map[string]any{"description": "XLSX template; native train.view required; Uploads additionally enforces upload.view", "content": map[string]any{"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": map[string]any{"schema": map[string]any{"type": "string", "format": "binary"}}}}},
 	}}
-	return map[string]any{"openapi": "3.1.0", "info": map[string]any{"title": "CPM Cards", "version": "1.2.0", "description": "Organization-owned manual and test-projected cards. Current auth session and core directions checked on every business request; test answers require tests authorization."}, "paths": paths, "components": map[string]any{"schemas": schemas, "securitySchemes": map[string]any{"bearerAuth": map[string]any{"type": "http", "scheme": "bearer"}}}}
+	return map[string]any{"openapi": "3.1.0", "info": map[string]any{"title": "CPM Cards", "version": "1.3.0", "description": "Manual, test-projected and private student cards with division-scoped moderation. Current auth session and core directions checked on every business request; test answers require tests authorization."}, "paths": paths, "components": map[string]any{"schemas": schemas, "securitySchemes": map[string]any{"bearerAuth": map[string]any{"type": "http", "scheme": "bearer"}}}}
 }

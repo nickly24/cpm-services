@@ -13,6 +13,7 @@ type Permission struct {
 	Edit bool `json:"edit"`
 }
 type Actor struct {
+	FullName          string                `json:"full_name"`
 	AccountID         int64                 `json:"account_id"`
 	OrganizationID    int64                 `json:"organization_id"`
 	DivisionID        *int64                `json:"division_id"`

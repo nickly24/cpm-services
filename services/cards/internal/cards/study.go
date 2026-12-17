@@ -15,6 +15,12 @@ var testIDPattern = regexp.MustCompile(`^[a-f0-9]{24}$`)
 func (s *Server) loadView(r *http.Request, a Actor, scope Scope, kind, ref string) (View, error) {
 	v := View{Kind: kind, Ref: ref, Settings: Settings{BatchSize: 10, Mode: "unlearned"}, Cards: []Card{}}
 	switch kind {
+	case "deck":
+		deck, e := studyDeck(r.Context(), s.DB, a, scope, ref, false)
+		if e != nil {
+			return v, e
+		}
+		v.Name, v.DirectionID, v.Cards = deck.Name, deck.DirectionID, deck.Cards
 	case "manual":
 		id, e := number(ref)
 		if e != nil {
@@ -124,6 +130,11 @@ func (s *Server) settings(r *http.Request, a Actor, scope Scope) (any, error) {
 		return nil, e
 	}
 	e = s.tx(r.Context(), func(tx *sql.Tx) error {
+		if v.Kind == "deck" {
+			if _, e := studyDeck(r.Context(), tx, a, scope, v.Ref, true); e != nil {
+				return e
+			}
+		}
 		if v.Kind == "manual" {
 			id, _ := number(v.Ref)
 			if _, e := theme(r.Context(), tx, a.OrganizationID, id, scope, true); e != nil {
@@ -177,6 +188,22 @@ func (s *Server) progress(r *http.Request, a Actor, scope Scope, remove bool) (a
 				return e
 			}
 			if !remove && fingerprint(q, ans) != in.Fingerprint {
+				return &APIError{409, "content_changed"}
+			}
+		}
+		if v.Kind == "deck" {
+			current, e := studyDeck(r.Context(), tx, a, scope, v.Ref, true)
+			if e != nil {
+				return e
+			}
+			valid := false
+			for _, item := range current.Cards {
+				if item.Ref == found.Ref && (remove || item.Fingerprint == found.Fingerprint) {
+					valid = true
+					break
+				}
+			}
+			if !valid {
 				return &APIError{409, "content_changed"}
 			}
 		}

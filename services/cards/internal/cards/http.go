@@ -84,6 +84,7 @@ type route struct {
 
 func (s *Server) routes() []route {
 	return []route{
+		{"GET /v1/cards/decks", s.decks, nil}, {"GET /v1/cards/decks/{deck}", s.decks, nil}, {"POST /v1/cards/decks", s.deckCommand, DeckInput{}},
 		{"GET /v1/cards/admin/catalog", s.adminCatalog, nil},
 		{"GET /v1/cards/catalog", s.catalogDirections, nil},
 		{"GET /v1/cards/directions/{direction}/catalog", s.catalogMetadata, nil},
